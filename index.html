@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><base target="_blank">
+<title>Offres Lyon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout : onglets des listes → tuiles de suivi → colonne de filtres à gauche + offres à droite (cartes ou tableau). Sur téléphone, filtres repliés au-dessus. */
+:root{
+  --bg:#f3f5f7; --surface:#ffffff; --ink:#15212c; --muted:#5b6a78; --line:#dbe1e7;
+  --accent:#1d5c8c; --accent-soft:#e3edf5; --on-accent:#ffffff;
+  --good:#1f7a4d; --good-soft:#e2f2e9; --warn:#9a6400; --warn-soft:#fbf0d9; --bad:#a3352f; --bad-soft:#f8e4e2;
+  --shadow:0 8px 24px rgba(21,33,44,.14);
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --f-body:"Inter","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f161d; --surface:#17212b; --ink:#e6edf3; --muted:#9aa9b7; --line:#2a3743;
+  --accent:#7db4e0; --accent-soft:#1d3245; --on-accent:#0f161d;
+  --good:#6fd19c; --good-soft:#163527; --warn:#e8b45a; --warn-soft:#3a2c12; --bad:#ef8a82; --bad-soft:#3d1d1b;
+  --shadow:0 8px 24px rgba(0,0,0,.45); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f161d; --surface:#17212b; --ink:#e6edf3; --muted:#9aa9b7; --line:#2a3743;
+  --accent:#7db4e0; --accent-soft:#1d3245; --on-accent:#0f161d;
+  --good:#6fd19c; --good-soft:#163527; --warn:#e8b45a; --warn-soft:#3a2c12; --bad:#ef8a82; --bad-soft:#3d1d1b;
+  --shadow:0 8px 24px rgba(0,0,0,.45); color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 72px}
+.wrap{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(24px,3.4vw,32px);font-weight:700}
+a{color:var(--accent)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.lbl{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+
+/* En-tête */
+.top{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline;justify-content:space-between}
+.top p{margin:0;font-size:13.5px;color:var(--muted)}
+.demo{font-size:13px;background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 12px;margin:0}
+
+/* Onglets */
+.tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.tabs a{flex:0 0 auto;text-decoration:none;color:var(--muted);font:600 15px var(--f-display);padding:10px 14px;border-bottom:3px solid transparent;margin-bottom:-1px;display:flex;gap:8px;align-items:baseline;white-space:nowrap}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tabs .n{font:500 12px var(--f-mono);color:var(--muted)}
+.tabs .tri{margin-left:auto}
+.tabs .tri .n{background:var(--warn-soft);color:var(--warn);border-radius:999px;padding:1px 7px}
+
+/* Tuiles */
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media (max-width:900px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:520px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;text-align:left;min-width:0}
+.tile b{font:700 26px/1 var(--f-display)}
+.tile span{font-size:12.5px;color:var(--muted)}
+button.tile{cursor:pointer}
+button.tile:hover{border-color:var(--accent)}
+.tile.hot{border-color:var(--warn);background:var(--warn-soft)}
+.tile.hot b,.tile.hot span{color:var(--warn)}
+.tile[aria-pressed="true"]{outline:2px solid var(--warn);outline-offset:1px}
+
+/* Corps : filtres + résultats */
+.main{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:960px){.main{grid-template-columns:minmax(0,1fr)}}
+.filters{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:16px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow-y:auto}
+@media (max-width:960px){.filters{position:static;max-height:none}.filters[data-open="false"]{display:none}}
+.ftoggle{display:none}
+@media (max-width:960px){.ftoggle{display:inline-flex}}
+.fgroup{display:flex;flex-direction:column;gap:7px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;gap:5px;align-items:baseline}
+.chip .k{font:500 11px var(--f-mono);color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[aria-pressed="true"] .k{color:var(--bg);opacity:.75}
+.field{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.range{display:flex;gap:10px;align-items:center}
+.range input[type=range]{flex:1;accent-color:var(--accent);min-width:0}
+.range output{font:500 12.5px var(--f-mono);white-space:nowrap;min-width:84px;text-align:right}
+.hrow{display:flex;gap:8px;align-items:center;font-size:13px}
+.hrow input{width:64px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.check{display:flex;gap:7px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer}
+.check input{accent-color:var(--accent)}
+details.more summary{cursor:pointer;font-size:13px;color:var(--accent);font-weight:500}
+details.more[open] summary{margin-bottom:10px}
+details.more .fgroup+.fgroup{margin-top:14px}
+
+.results{display:flex;flex-direction:column;gap:12px;min-width:0}
+.rbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.rbar .left{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+.rbar .right{display:flex;gap:8px;align-items:center}
+.count{font-size:14px}
+.count b{font-family:var(--f-mono)}
+.active{display:inline-flex;gap:4px;align-items:center;font-size:12px;padding:3px 6px 3px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);border:0;cursor:pointer}
+.active::after{content:"✕";font-size:11px;padding-left:2px}
+.linkbtn{border:0;background:none;color:var(--accent);cursor:pointer;font-size:13px;text-decoration:underline;padding:2px}
+.sel{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:6px 10px;font-size:13px;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+@media (max-width:760px){.seg.view{display:none}}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13.5px;gap:6px;align-items:center}
+
+/* Cartes */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+@media (max-width:420px){.cards{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:9px;min-width:0;position:relative}
+.card.is-new{border-color:var(--accent)}
+.card h3{font:600 15.5px/1.3 var(--f-body)}
+.card h3 a{color:var(--ink);text-decoration:none}
+.card h3 a:hover{text-decoration:underline;color:var(--accent)}
+.card .who{font-size:13.5px;color:var(--muted);overflow-wrap:anywhere}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font-size:12.5px}
+.facts div{display:flex;flex-direction:column;min-width:0}
+.facts dt{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.facts dd{margin:0;overflow-wrap:anywhere}
+.facts dd.na{color:var(--muted)}
+.desc{font-size:13px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}
+.badges{display:flex;flex-wrap:wrap;gap:5px}
+.b{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.b-new{background:var(--accent);color:var(--on-accent)}
+.b-sal{background:var(--good-soft);color:var(--good)}
+.b-old{background:var(--warn-soft);color:var(--warn)}
+.b-dup{background:var(--bad-soft);color:var(--bad)}
+.b-rel{background:var(--warn);color:var(--surface)}
+.b-src{background:var(--bg);color:var(--muted);font-weight:500;border:1px solid var(--line)}
+.sline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:9px;margin-top:auto}
+.status{display:flex;flex-wrap:wrap;gap:4px}
+.st{font-size:12.5px;padding:5px 9px;border-radius:7px;border:1px solid var(--line);background:var(--surface);cursor:pointer;color:var(--ink)}
+.st:hover{border-color:var(--accent)}
+.st[aria-pressed="true"]{border-color:transparent}
+.st.s-interesse[aria-pressed="true"]{background:var(--warn-soft);color:var(--warn)}
+.st.s-postule[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.st.s-entretien[aria-pressed="true"]{background:var(--good-soft);color:var(--good)}
+.st.s-refuse[aria-pressed="true"]{background:var(--bad-soft);color:var(--bad)}
+.st.s-pasinteresse[aria-pressed="true"]{background:var(--bg);color:var(--muted)}
+.stmeta{font-size:12px;color:var(--muted);width:100%}
+.relbtn{font-size:12.5px;padding:5px 10px;border-radius:7px;border:1px solid var(--warn);background:var(--warn-soft);color:var(--warn);cursor:pointer;font-weight:600}
+.assign{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.assign .lbl{width:100%}
+.assign button{font-size:12.5px;padding:5px 10px;border-radius:7px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);cursor:pointer}
+.menu{position:relative}
+.menu>button{font-size:12.5px;padding:5px 9px;border-radius:7px;border:1px solid var(--line);background:var(--surface);cursor:pointer;color:var(--muted)}
+.pop{position:absolute;right:0;bottom:calc(100% + 6px);z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:8px;width:230px;display:flex;flex-direction:column;gap:2px}
+.pop .lbl{padding:6px 8px 2px}
+.pop button{text-align:left;border:0;background:none;padding:7px 8px;border-radius:6px;cursor:pointer;font-size:13.5px}
+.pop button:hover{background:var(--bg)}
+.pop hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+
+/* Tableau */
+.tablebox{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;background:var(--bg);position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+td.t a{font-weight:600;color:var(--ink);text-decoration:none}
+td.t a:hover{text-decoration:underline}
+td.nw{white-space:nowrap}
+tr.is-new td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+td select{padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);font-size:12.5px}
+
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:28px;text-align:center;color:var(--muted)}
+.more-btn{align-self:center;border:1px solid var(--accent);color:var(--accent);background:var(--surface);border-radius:8px;padding:9px 18px;font-weight:600;cursor:pointer}
+
+/* Toast */
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:50;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 12px 10px 16px;display:flex;gap:14px;align-items:center;box-shadow:var(--shadow);font-size:14px;max-width:calc(100vw - 32px)}
+.toast button{border:0;background:var(--bg);color:var(--ink);border-radius:6px;padding:6px 10px;font-weight:600;cursor:pointer}
+/* Sélection multiple */
+.pick{width:18px;height:18px;accent-color:var(--accent);cursor:pointer;flex:0 0 auto;margin:2px 0 0}
+.card .head{display:flex;gap:10px;align-items:flex-start}
+.card .head>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.card.sel{border-color:var(--accent);background:var(--accent-soft)}
+tr.sel td{background:var(--accent-soft)}
+.hint{font-size:12.5px;color:var(--muted);margin:0}
+@media (max-width:760px){.hint{display:none}}
+.bulk{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;background:var(--surface);border:1px solid var(--accent);border-radius:12px;box-shadow:var(--shadow);padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;width:min(1120px,calc(100vw - 32px))}
+.bulk #bulk-n{font-weight:600}
+.bulk #bulk-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bulk select{padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);font-size:12.5px}
+body.has-bulk{padding-bottom:180px}
+body.has-bulk .toast{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+footer{font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:4px}
+@media (prefers-reduced-motion:no-preference){.chip,.st,.tile{transition:background .12s,border-color .12s}}
+[hidden]{display:none!important}
+body{margin:0}
+</style>
+</head><body>
+
+<div class="wrap">
+  <header class="top">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <h1>Offres Lyon</h1>
+      <p id="maj">Chargement…</p>
+    </div>
+    <p class="demo" id="demo" hidden></p>
+  </header>
+
+  <nav class="tabs" id="tabs" aria-label="Listes"></nav>
+  <section class="tiles" id="tiles" aria-label="Suivi"></section>
+
+  <div class="main">
+    <aside class="filters" id="filters" data-open="false" aria-label="Filtres">
+      <div class="fgroup">
+        <label class="lbl" for="q">Rechercher</label>
+        <input class="field" id="q" type="search" placeholder="Poste, entreprise, ville…" autocomplete="off">
+      </div>
+      <div class="fgroup"><span class="lbl">Statut</span><div class="chips" id="f-st"></div></div>
+      <div class="fgroup"><span class="lbl">Contrat</span><div class="chips" id="f-c"></div></div>
+      <div class="fgroup"><span class="lbl">Ville</span><div class="chips" id="f-vg"></div></div>
+      <div class="fgroup">
+        <label class="lbl" for="smin">Salaire minimum (brut / mois)</label>
+        <div class="range"><input type="range" id="smin" min="0" max="4500" step="100" value="0"><output id="smin-o" for="smin">aucun</output></div>
+        <label class="check"><input type="checkbox" id="sinc" checked> Inclure les offres sans salaire</label>
+      </div>
+      <div class="fgroup">
+        <span class="lbl">Temps de travail</span>
+        <div class="chips" id="f-tp"></div>
+        <div class="hrow"><label for="hmin">De</label><input id="hmin" type="number" min="0" max="48" inputmode="numeric" placeholder="0"><label for="hmax">à</label><input id="hmax" type="number" min="0" max="48" inputmode="numeric" placeholder="48"><span class="muted">h / semaine</span></div>
+        <label class="check"><input type="checkbox" id="hinc" checked> Inclure les heures non précisées</label>
+      </div>
+      <div class="fgroup"><span class="lbl">Publiée</span><div class="chips" id="f-age"></div>
+        <label class="check"><input type="checkbox" id="frais" checked> Masquer les offres de plus d'un mois <span class="num" id="frais-n"></span></label></div>
+      <details class="more">
+        <summary>Plus de filtres</summary>
+        <div class="fgroup"><span class="lbl">Site</span><div class="chips" id="f-src"></div></div>
+      </details>
+      <button type="button" class="linkbtn" id="reset" style="align-self:flex-start">Réinitialiser les filtres</button>
+    </aside>
+
+    <section class="results" aria-live="polite">
+      <div class="rbar">
+        <div class="left">
+          <button type="button" class="btn ftoggle" id="ftoggle" aria-controls="filters" aria-expanded="false">Filtres</button>
+          <span class="count" id="count"></span>
+          <span id="actives" style="display:contents"></span>
+        </div>
+        <div class="right">
+          <label class="lbl" for="tri" style="text-transform:none;letter-spacing:0;font-weight:500">Trier</label>
+          <select class="sel" id="tri">
+            <option value="date">Plus récentes</option>
+            <option value="sal">Salaire décroissant</option>
+            <option value="emp">Entreprise (A → Z)</option>
+            <option value="ville">Ville (A → Z)</option>
+          </select>
+          <div class="seg view" role="group" aria-label="Affichage">
+            <button type="button" data-view="cards" aria-pressed="true">Cartes</button>
+            <button type="button" data-view="table" aria-pressed="false">Tableau</button>
+          </div>
+        </div>
+      </div>
+      <p class="hint">Pour trier plusieurs offres d'un coup : coche les cases, ou Ctrl + clic (Cmd sur Mac) pour en ajouter une, Maj + clic pour sélectionner de l'une à l'autre.</p>
+      <div id="out"><div class="empty">Chargement des offres…</div></div>
+      <button type="button" class="more-btn" id="more" hidden>Afficher 60 offres de plus</button>
+    </section>
+  </div>
+
+  <footer>
+    <span>Offres relevées dans les alertes Gmail (Indeed, HelloWork, Glassdoor, LinkedIn, France Travail, APEC, Jobijoba, Welcome to the Jungle) et dans les recherches du 22 au 24 novembre.</span>
+    <span>Le salaire par mois est calculé : annuel ÷ 12, horaire × heures × 52 ÷ 12 (35 h si non précisé). Le texte d'origine reste affiché au survol.</span>
+  </footer>
+</div>
+<div id="bulk" class="bulk" hidden role="region" aria-label="Offres sélectionnées"><span id="bulk-n"></span><div id="bulk-act"></div><button type="button" class="linkbtn" id="bulk-x">Tout désélectionner</button></div>
+<div id="toast" class="toast" hidden role="status"><span id="toast-t"></span><button type="button" id="toast-u">Annuler</button></div>
+
+<script>
+/* ===================== Données et stockage (Google Sheet via Apps Script) ===================== */
+const CLE_PREF='offres-lyon-pref-v1';
+const lire=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const ecrire=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const API='https://script.google.com/macros/s/AKfycbwTiKUyuwdGx1oQRB1yazYKSZPn0QaQUQlbOC07P4_Fx8WKIHmWDmV0MtWiyAZf_73u3g/exec';
+// Appels sans cookies Google : marche même avec plusieurs comptes Google connectés
+const appel=async(fn,...args)=>{
+  const r=fn==='appliquer'
+    ?await fetch(API,{method:'POST',body:args[0],headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit',redirect:'follow'})
+    :await fetch(API+'?api='+(fn==='getDonnees'?'donnees':'etat')+'&t='+Date.now(),{credentials:'omit',redirect:'follow'});
+  if(!r.ok)throw new Error('HTTP '+r.status);return r.text()};
+let BASE=null, envoi=Promise.resolve();
+const copie=x=>JSON.parse(JSON.stringify(x));
+function differences(){const ops=[];for(const t of ['st','mem','arr']){const a=BASE[t]||{},b=ETAT[t]||{};
+  for(const k in b){const v=JSON.stringify(b[k]);if(JSON.stringify(a[k])!==v)ops.push({t,k,v})}
+  for(const k in a)if(!(k in b))ops.push({t,k,v:null})}return ops}
+const Store={
+  async charger(){return JSON.parse(await appel('getDonnees'))},
+  enregistrer(){const ops=differences();if(!ops.length)return;BASE=copie(ETAT);
+    envoi=envoi.then(()=>appel('appliquer',JSON.stringify(ops))).catch(()=>{
+      bandeau('Le dernier changement n’a pas pu être enregistré. Vérifie ta connexion : la page va se recharger.');setTimeout(()=>location.reload(),4000)})}
+};
+function bandeau(t){$('demo').textContent=t;$('demo').hidden=!t}
+// Récupère les changements faits par les autres (toutes les 2 minutes et au retour sur la page)
+async function synchroniser(){if(document.hidden||!BASE)return;await envoi;
+  try{const e=JSON.parse(await appel('getEtat'));if(differences().length)return;
+    if(JSON.stringify(e)!==JSON.stringify(BASE)){ETAT=e;['st','mem','arr'].forEach(k=>ETAT[k]=ETAT[k]||{});BASE=copie(ETAT);rendre()}}catch(err){}}
+setInterval(synchroniser,120000);document.addEventListener('visibilitychange',synchroniser);
+
+const STATUTS=[
+  {id:'nouveau',nom:'Nouveau'},{id:'interesse',nom:'Intéressé ⭐'},{id:'postule',nom:'Postulé'},
+  {id:'entretien',nom:'Entretien'},{id:'refuse',nom:'Refusé'},{id:'pasinteresse',nom:'Pas intéressé'}];
+const VISIBLES=['nouveau','interesse','entretien'];
+const CONTRATS=['CDI','CDD','Intérim','Alternance','Extra','Indépendant','Fonction publique','Stage','Non précisé'];
+const AGES=[['1','24 h',1],['7','7 jours',7],['30','30 jours',30]];
+const JOUR=864e5;
+let D=null, ETAT=null, liste='julien', limite=60, vue='cards', relanceSeule=false, depuis={}, annul=null;
+const PREF=lire(CLE_PREF,{filtres:{},vus:{},vue:'cards'});
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const auj=()=>new Date().toISOString().slice(0,10);
+const jours=d=>d?Math.floor((Date.now()-new Date(d+'T12:00:00').getTime())/JOUR):null;
+const euro=n=>n.toLocaleString('fr-FR')+' €';
+const dateFr=d=>{if(!d)return '—';const j=jours(d);if(j<=0)return "aujourd'hui";if(j===1)return 'hier';if(j<7)return 'il y a '+j+' j';const [y,m,dd]=d.split('-');return dd+'/'+m+(y!==String(new Date().getFullYear())?'/'+y:'')};
+const nomListe=id=>id==='atrier'?'À trier':(D.listes.find(l=>l.id===id)||{}).nom||id;
+
+/* Appartenance d'une offre aux listes (transferts / partages) et statut par liste */
+const listesDe=o=>ETAT.mem[o.id]||[o.l];
+const statutDe=(o,l)=>ETAT.st[l+'|'+o.id]||{s:'nouveau'};
+function arelancer(x){if(x.s!=='postule'||!x.dp)return false;const n=x.n||0;
+  if(n===0)return jours(x.dp)>=7; if(n===1)return jours(x.dr)>=7; return false}
+
+/* ===================== Filtres ===================== */
+function filtresDefaut(){return{q:'',st:[...VISIBLES],c:[],vg:[],smin:0,sinc:true,tp:[],hmin:'',hmax:'',hinc:true,age:'',frais:true,src:[],tri:'date'}}
+const vieux=o=>{const j=jours(o.pub||o.recu);return j!=null&&j>30};
+let SEL=new Set(), ORDRE=[], FILTRES=[], ancre=null;
+let F=filtresDefaut();
+function chargerFiltres(){F=Object.assign(filtresDefaut(),PREF.filtres[liste]||{});relanceSeule=false}
+function garderFiltres(){PREF.filtres[liste]=F;ecrire(CLE_PREF,PREF)}
+
+function offresListe(l){return D.offres.filter(o=>listesDe(o).includes(l))}
+function passe(o,x,sauf){
+  if(sauf!=='st'&&!relanceSeule&&!F.st.includes(x.s))return false;
+  if(relanceSeule&&!arelancer(x))return false;
+  if(sauf!=='c'&&F.c.length&&!F.c.includes(o.c||'Non précisé'))return false;
+  if(sauf!=='vg'&&F.vg.length&&!F.vg.includes(o.vg))return false;
+  if(F.smin>0){if(o.smax==null){if(!F.sinc)return false}else if(o.smax<F.smin)return false}
+  if(sauf!=='tp'&&F.tp.length&&!F.tp.includes(o.tp||'Non précisé'))return false;
+  const hmin=F.hmin===''?null:+F.hmin,hmax=F.hmax===''?null:+F.hmax;
+  if(hmin!=null||hmax!=null){if(o.h==null){if(!F.hinc)return false}else if((hmin!=null&&o.h<hmin)||(hmax!=null&&o.h>hmax))return false}
+  if(F.frais&&vieux(o))return false;
+  if(sauf!=='age'&&F.age){const j=jours(o.pub||o.recu);if(j==null||j>+F.age)return false}
+  if(sauf!=='src'&&F.src.length&&!o.src.some(s=>F.src.includes(s)))return false;
+  if(F.q){const q=norm(F.q);if(!norm(o.t+' '+o.e+' '+o.v+' '+o.desc+' '+o.al).includes(q))return false}
+  return true}
+const TRIS={
+  date:(a,b)=>(b.pub||b.recu).localeCompare(a.pub||a.recu)||b.recu.localeCompare(a.recu),
+  sal:(a,b)=>(b.smax??-1)-(a.smax??-1),
+  emp:(a,b)=>(a.e||'~').localeCompare(b.e||'~','fr'),
+  ville:(a,b)=>(a.vg||'~').localeCompare(b.vg||'~','fr')};
+
+/* ===================== Rendu ===================== */
+const $=id=>document.getElementById(id);
+function estNouveau(o){const ref=depuis[liste];const arr=ETAT.arr[liste+'|'+o.id];
+  return (arr&&arr>ref)||(o.recu&&o.recu>=ref.slice(0,10)&&!ETAT.st[liste+'|'+o.id])}
+
+function rendreOnglets(){
+  const tous=[...D.listes.map(l=>l.id),'atrier'];
+  $('tabs').innerHTML=tous.map(id=>{
+    const n=offresListe(id).filter(o=>VISIBLES.includes(statutDe(o,id).s)).length;
+    return `<a href="#${id}" class="${id==='atrier'?'tri':''}" ${id===liste?'aria-current="page"':''}>${esc(nomListe(id))} <span class="n">${n}</span></a>`}).join('')}
+
+function rendreTuiles(base){
+  const avec=base.map(o=>[o,statutDe(o,liste)]);
+  const nouv=base.filter(estNouveau).length;
+  const atraiter=avec.filter(([,x])=>VISIBLES.includes(x.s)).length;
+  const semaine=avec.filter(([,x])=>x.dp&&jours(x.dp)<7).length;
+  const rel=avec.filter(([,x])=>arelancer(x)).length;
+  const ent=avec.filter(([,x])=>x.s==='entretien').length;
+  if(liste==='atrier'){$('tiles').innerHTML=`<div class="tile" style="grid-column:1/-1"><b class="num">${base.length}</b><span>offres qu'aucune règle n'a pu attribuer. Choisis pour qui elles sont : elles partent dans la bonne liste.</span></div>`;return}
+  $('tiles').innerHTML=`
+    <div class="tile"><b class="num">${nouv}</b><span>nouvelles depuis ta dernière visite</span></div>
+    <div class="tile"><b class="num">${atraiter}</b><span>à traiter</span></div>
+    <div class="tile"><b class="num">${semaine}</b><span>candidatures ces 7 derniers jours</span></div>
+    <button type="button" class="tile ${rel?'hot':''}" id="t-rel" aria-pressed="${relanceSeule}"><b class="num">${rel}</b><span>à relancer${rel?' · voir':''}</span></button>
+    <div class="tile"><b class="num">${ent}</b><span>entretien${ent>1?'s':''} en cours</span></div>`;
+  $('t-rel').onclick=()=>{relanceSeule=!relanceSeule;limite=60;rendre()}}
+
+function chips(id,valeurs,sel,compte,lib){
+  $(id).innerHTML=valeurs.filter(v=>compte.get(v)||sel.includes(v)).map(v=>
+    `<button type="button" class="chip" data-g="${id}" data-v="${esc(v)}" aria-pressed="${sel.includes(v)}">${esc(lib?lib(v):v)}<span class="k">${compte.get(v)||0}</span></button>`).join('')||'<span class="muted" style="font-size:12.5px">—</span>'}
+function compter(base,cle,f){const m=new Map();base.forEach(o=>{if(!passe(o,statutDe(o,liste),cle))return;[].concat(f(o)).forEach(k=>m.set(k,(m.get(k)||0)+1))});return m}
+
+function rendreFiltres(base){
+  const stc=new Map();base.forEach(o=>{if(passe(o,statutDe(o,liste),'st')){const s=statutDe(o,liste).s;stc.set(s,(stc.get(s)||0)+1)}});
+  chips('f-st',STATUTS.map(s=>s.id),F.st,stc,v=>STATUTS.find(s=>s.id===v).nom);
+  chips('f-c',CONTRATS,F.c,compter(base,'c',o=>o.c||'Non précisé'));
+  const vc=compter(base,'vg',o=>o.vg);
+  const villes=[...vc.entries()].sort((a,b)=>b[1]-a[1]).slice(0,14).map(x=>x[0]);F.vg.forEach(v=>{if(!villes.includes(v))villes.push(v)});
+  chips('f-vg',villes,F.vg,vc);
+  chips('f-tp',['Temps plein','Temps partiel','Non précisé'],F.tp,compter(base,'tp',o=>o.tp||'Non précisé'));
+  const ac=new Map(AGES.map(([k,,n])=>[k,base.filter(o=>{const j=jours(o.pub||o.recu);return j!=null&&j<=n&&passe(o,statutDe(o,liste),'age')}).length]));
+  chips('f-age',AGES.map(a=>a[0]),F.age?[F.age]:[],ac,v=>AGES.find(a=>a[0]===v)[1]);
+  chips('f-src',[...new Set(D.offres.flatMap(o=>o.src))].sort(),F.src,compter(base,'src',o=>o.src));
+  $('q').value=F.q;$('smin').value=F.smin;$('smin-o').textContent=F.smin?'≥ '+euro(F.smin):'aucun';$('sinc').checked=F.sinc;
+  $('hmin').value=F.hmin;$('hmax').value=F.hmax;$('hinc').checked=F.hinc;$('tri').value=F.tri;
+  $('frais').checked=F.frais;const nv=base.filter(vieux).length;$('frais-n').textContent=nv?'('+nv+')':'';}
+
+function etiquettesActives(){
+  const t=[],D0=filtresDefaut();
+  if(relanceSeule)t.push(['rel','À relancer']);
+  if(F.q)t.push(['q','« '+F.q+' »']);
+  if(F.st.join()!==D0.st.join())F.st.filter(s=>!VISIBLES.includes(s)).forEach(s=>t.push(['st:'+s,STATUTS.find(x=>x.id===s).nom]));
+  VISIBLES.filter(s=>!F.st.includes(s)).forEach(s=>t.push(['st+:'+s,'Sans « '+STATUTS.find(x=>x.id===s).nom+' »']));
+  F.c.forEach(v=>t.push(['c:'+v,v]));F.vg.forEach(v=>t.push(['vg:'+v,v]));F.tp.forEach(v=>t.push(['tp:'+v,v]));F.src.forEach(v=>t.push(['src:'+v,v]));
+  if(F.smin)t.push(['smin','≥ '+euro(F.smin)+' / mois']);
+  if(F.hmin!==''||F.hmax!=='')t.push(['h',(F.hmin||0)+'–'+(F.hmax||48)+' h']);
+  if(F.age)t.push(['age','Publiée < '+AGES.find(a=>a[0]===F.age)[1]]);
+  if(!F.frais)t.push(['frais','Offres de plus d\'un mois incluses']);
+  $('actives').innerHTML=t.map(([k,l])=>`<button type="button" class="active" data-k="${esc(k)}" title="Retirer ce filtre">${esc(l)}</button>`).join('')+(t.length?'<button type="button" class="linkbtn" id="reset2">Tout réinitialiser</button>':'');
+  const n=t.length;$('ftoggle').textContent='Filtres'+(n?' ('+n+')':'');}
+
+function salaireTxt(o){if(o.smin==null)return '<dd class="na">non précisé</dd>';
+  const v=o.smin===o.smax?euro(o.smin):euro(o.smin)+' – '+euro(o.smax).replace(' €','')+' €';
+  return `<dd class="num" title="${esc(o.sal)}">${v.replace(/ €$/,'')} €</dd>`}
+function heuresTxt(o){return o.h?`<dd class="num">${o.h} h</dd>`:o.tp?`<dd>${esc(o.tp.replace('Temps ',''))}</dd>`:'<dd class="na">non précisé</dd>'}
+
+function badges(o,x,dejaIci){const b=[];
+  if(estNouveau(o))b.push('<span class="b b-new">Nouveau</span>');
+  if(arelancer(x))b.push('<span class="b b-rel">À relancer</span>');
+  if(o.smin!=null)b.push('<span class="b b-sal">Salaire affiché</span>');
+  const j=jours(o.pub);if(j!=null&&j>30)b.push('<span class="b b-old">Ancienne ('+j+' j)</span>');
+  if(dejaIci)b.push('<span class="b b-dup">Déjà postulé ici</span>');
+  b.push('<span class="b b-src">'+esc(o.src.join(' + '))+'</span>');
+  return b.join('')}
+
+function menuActions(o){
+  const autres=[...D.listes.map(l=>l.id)].filter(id=>id!==liste);
+  return `<div class="menu"><button type="button" data-act="menu" data-id="${o.id}" aria-haspopup="true" aria-expanded="false">Déplacer ▾</button></div>`}
+function popMenu(btn,o){
+  fermerPop();
+  const autres=D.listes.map(l=>l.id).filter(id=>id!==liste&&!listesDe(o).includes(id));
+  const p=document.createElement('div');p.className='pop';p.id='pop';
+  p.innerHTML=`<span class="lbl">Transférer à</span>${autres.map(id=>`<button type="button" data-act="transfer" data-to="${id}">${esc(nomListe(id))}</button>`).join('')}
+    <hr><span class="lbl">Partager avec (garder aussi)</span>${autres.map(id=>`<button type="button" data-act="share" data-to="${id}">${esc(nomListe(id))}</button>`).join('')}
+    <hr><button type="button" data-act="notme">Pas pour moi → À trier</button>`;
+  p.dataset.id=o.id;btn.parentElement.appendChild(p);btn.setAttribute('aria-expanded','true');
+  const r=p.getBoundingClientRect();if(r.top<8){p.style.bottom='auto';p.style.top='calc(100% + 6px)'}
+  p.querySelector('button').focus()}
+function fermerPop(){const p=$('pop');if(p){p.previousElementSibling?.setAttribute('aria-expanded','false');p.remove()}}
+
+function carte(o,x,dejaIci){
+  const lien=o.u?`<a href="${esc(o.u)}" target="_blank" rel="noopener">${esc(o.t)}</a>`:esc(o.t);
+  const meta=x.dp?`Postulé le ${dateFr(x.dp)}${x.n?' · relancé '+(x.n>1?x.n+' fois':'le '+dateFr(x.dr)):''}`:'';
+  let bas;
+  if(liste==='atrier'){
+    bas=`<div class="assign"><span class="lbl">Pour qui ?</span>${D.listes.map(l=>`<button type="button" data-act="assign" data-to="${l.id}" data-id="${o.id}">${esc(l.nom)}</button>`).join('')}</div>`;
+  }else{
+    bas=`<div class="status" role="group" aria-label="Statut">${STATUTS.slice(1).map(s=>`<button type="button" class="st s-${s.id}" data-act="st" data-s="${s.id}" data-id="${o.id}" aria-pressed="${x.s===s.id}">${esc(s.nom)}</button>`).join('')}</div>
+      ${arelancer(x)?`<button type="button" class="relbtn" data-act="rel" data-id="${o.id}">J'ai relancé</button>`:''}
+      ${menuActions(o)}${meta?`<span class="stmeta">${esc(meta)}</span>`:''}`;
+  }
+  return `<article class="card ${estNouveau(o)?'is-new':''} ${SEL.has(o.id)?'sel':''}" data-row="${o.id}">
+    <div class="head"><input type="checkbox" class="pick" data-pick="${o.id}" aria-label="Sélectionner cette offre" ${SEL.has(o.id)?'checked':''}><div><h3>${lien}</h3><div class="who">${esc(o.e||'Entreprise non précisée')} · ${esc(o.v||o.vg)}</div></div></div>
+    <dl class="facts" style="margin:0">
+      <div><dt>Contrat</dt><dd class="${o.c?'':'na'}">${esc(o.c||'non précisé')}</dd></div>
+      <div><dt>Heures</dt>${heuresTxt(o)}</div>
+      <div><dt>€ brut / mois</dt>${salaireTxt(o)}</div>
+      <div><dt>Publiée</dt><dd>${esc(dateFr(o.pub||o.recu))}</dd></div>
+    </dl>
+    ${o.desc?`<p class="desc">${esc(o.desc)}</p>`:''}
+    <div class="badges">${badges(o,x,dejaIci)}</div>
+    <div class="sline">${bas}</div></article>`}
+
+function ligne(o,x,dejaIci){
+  const lien=o.u?`<a href="${esc(o.u)}" target="_blank" rel="noopener">${esc(o.t)}</a>`:esc(o.t);
+  const sal=o.smin==null?'<span class="muted">—</span>':`<span class="num" title="${esc(o.sal)}">${o.smin===o.smax?euro(o.smin):euro(o.smin).replace(' €','')+'–'+euro(o.smax)}</span>`;
+  const statut=liste==='atrier'
+    ?`<select data-act="assign-sel" data-id="${o.id}" aria-label="Attribuer"><option value="">Pour…</option>${D.listes.map(l=>`<option value="${l.id}">${esc(l.nom)}</option>`).join('')}</select>`
+    :`<select data-act="st-sel" data-id="${o.id}" aria-label="Statut">${STATUTS.map(s=>`<option value="${s.id}" ${x.s===s.id?'selected':''}>${esc(s.nom)}</option>`).join('')}</select>${arelancer(x)?' <span class="b b-rel">À relancer</span>':''}`;
+  return `<tr class="${estNouveau(o)?'is-new':''} ${SEL.has(o.id)?'sel':''}" data-row="${o.id}"><td><input type="checkbox" class="pick" data-pick="${o.id}" aria-label="Sélectionner cette offre" ${SEL.has(o.id)?'checked':''}></td><td class="t">${lien}${dejaIci?' <span class="b b-dup">Déjà postulé ici</span>':''}</td><td>${esc(o.e||'—')}</td><td>${esc(o.vg||'—')}</td>
+    <td class="nw">${esc(o.c||'—')}</td><td class="nw num">${o.h?o.h+' h':esc(o.tp?o.tp.replace('Temps ',''):'—')}</td><td class="nw">${sal}</td>
+    <td class="nw">${esc(dateFr(o.pub||o.recu))}</td><td class="nw muted">${esc(o.src.join(' + '))}</td><td class="nw">${statut}</td></tr>`}
+
+function rendre(){
+  rendreOnglets();
+  const base=offresListe(liste);
+  rendreTuiles(base);rendreFiltres(base);etiquettesActives();
+  const avec=base.map(o=>[o,statutDe(o,liste)]).filter(([o,x])=>passe(o,x));
+  avec.sort((a,b)=>TRIS[F.tri](a[0],b[0]));
+  const postules=new Set(base.filter(o=>['postule','entretien','refuse'].includes(statutDe(o,liste).s)).map(o=>norm(o.e)).filter(Boolean));
+  const deja=(o,x)=>!['postule','entretien','refuse'].includes(x.s)&&o.e&&postules.has(norm(o.e));
+  const n=avec.length,vis=avec.slice(0,limite);
+  FILTRES=avec.map(([o])=>o.id);ORDRE=vis.map(([o])=>o.id);
+  const ok=new Set(FILTRES);[...SEL].forEach(id=>{if(!ok.has(id))SEL.delete(id)});
+  $('count').innerHTML=`<b>${n}</b> offre${n>1?'s':''} sur ${base.length}`;
+  if(!n){$('out').innerHTML=`<div class="empty">${liste==='atrier'&&!base.length?'Rien à trier : toutes les offres ont trouvé leur liste.':'Aucune offre ne correspond. Retire un filtre ou clique sur « Réinitialiser les filtres ».'}</div>`}
+  else if(vue==='table'&&matchMedia('(min-width:761px)').matches){
+    const tout=vis.length&&vis.every(([o])=>SEL.has(o.id));
+    $('out').innerHTML=`<div class="tablebox"><table><thead><tr><th><input type="checkbox" class="pick" id="pickall" aria-label="Sélectionner toutes les offres affichées" ${tout?'checked':''}></th><th>Intitulé</th><th>Entreprise</th><th>Ville</th><th>Contrat</th><th>Heures</th><th>€ brut / mois</th><th>Publiée</th><th>Site</th><th>${liste==='atrier'?'Attribuer':'Statut'}</th></tr></thead><tbody>${vis.map(([o,x])=>ligne(o,x,deja(o,x))).join('')}</tbody></table></div>`}
+  else $('out').innerHTML=`<div class="cards">${vis.map(([o,x])=>carte(o,x,deja(o,x))).join('')}</div>`;
+  $('more').hidden=n<=limite;
+  document.querySelectorAll('.seg.view button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===vue));
+  rendreSelection();
+}
+function rendreSelection(){
+  const k=SEL.size;$('bulk').hidden=!k;document.body.classList.toggle('has-bulk',!!k);if(!k)return;
+  $('bulk-n').textContent=k+' offre'+(k>1?'s':'')+' sélectionnée'+(k>1?'s':'');
+  const plus=k<FILTRES.length?`<button type="button" class="linkbtn" data-bulk="all">Tout sélectionner (${FILTRES.length})</button>`:'';
+  const autres=D.listes.filter(l=>l.id!==liste);
+  if(liste==='atrier'){$('bulk-act').innerHTML=`<span class="lbl">Pour</span>${D.listes.map(l=>`<button type="button" class="st" data-bulk="assign" data-to="${l.id}">${esc(l.nom)}</button>`).join('')}${plus}`;return}
+  $('bulk-act').innerHTML=`<span class="lbl">Statut</span>${STATUTS.map(s=>`<button type="button" class="st" data-bulk="st" data-s="${s.id}">${esc(s.nom)}</button>`).join('')}
+    <select id="bulk-tr" aria-label="Transférer la sélection"><option value="">Transférer à…</option>${autres.map(l=>`<option value="${l.id}">${esc(l.nom)}</option>`).join('')}</select>
+    <select id="bulk-sh" aria-label="Partager la sélection"><option value="">Partager avec…</option>${autres.map(l=>`<option value="${l.id}">${esc(l.nom)}</option>`).join('')}</select>
+    <button type="button" class="st" data-bulk="notme">Pas pour moi</button>${plus}`}
+function selectionner(id,e){
+  if(e.shiftKey&&ancre&&ORDRE.includes(ancre)&&ORDRE.includes(id)){
+    const a=ORDRE.indexOf(ancre),b=ORDRE.indexOf(id),[i,j]=a<b?[a,b]:[b,a];ORDRE.slice(i,j+1).forEach(x=>SEL.add(x))}
+  else{SEL.has(id)?SEL.delete(id):SEL.add(id);ancre=id}
+  rendre()}
+function enMasse(msg,fn){const ids=[...SEL];const n=ids.length;
+  action(msg+' · '+n+' offre'+(n>1?'s':''),()=>ids.forEach(id=>{const o=offre(id);if(o)fn(o)}));SEL.clear();ancre=null;rendre()}
+const ajouter=(o,to)=>{ETAT.arr[to+'|'+o.id]=new Date().toISOString()};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-bulk]');if(!b)return;const k=b.dataset.bulk;
+  if(k==='all'){FILTRES.forEach(id=>SEL.add(id));rendre();return}
+  if(k==='st'){const s=b.dataset.s;enMasse('Statut : '+STATUTS.find(x=>x.id===s).nom,o=>{const c=liste+'|'+o.id;const x=Object.assign({},ETAT.st[c]||{},{s});if(s==='postule'&&!x.dp)x.dp=auj();ETAT.st[c]=x})}
+  if(k==='notme')enMasse('Renvoyées dans « À trier »',o=>setMem(o,listesDe(o).filter(l=>l!==liste)));
+  if(k==='assign'){const to=b.dataset.to;enMasse('Ajoutées à '+nomListe(to),o=>{setMem(o,[...listesDe(o).filter(l=>l!=='atrier'),to]);ajouter(o,to)})}
+});
+$('bulk').addEventListener('change',e=>{const to=e.target.value;if(!to)return;
+  if(e.target.id==='bulk-tr')enMasse('Transférées à '+nomListe(to),o=>{setMem(o,[...listesDe(o).filter(l=>l!==liste),to]);ajouter(o,to)});
+  if(e.target.id==='bulk-sh')enMasse('Partagées avec '+nomListe(to),o=>{setMem(o,[...new Set([...listesDe(o),to])]);ajouter(o,to)})});
+$('bulk-x').onclick=()=>{SEL.clear();ancre=null;rendre()};
+// Ctrl/Cmd + clic et Maj + clic sur une carte ou une ligne ; la case à cocher accepte aussi Maj
+document.addEventListener('click',e=>{
+  if(e.target.id==='pickall'){const on=e.target.checked;ORDRE.forEach(id=>on?SEL.add(id):SEL.delete(id));rendre();return}
+  const pk=e.target.closest('[data-pick]');if(pk){selectionner(pk.dataset.pick,e);return}
+  const row=e.target.closest('[data-row]');
+  if(row&&(e.ctrlKey||e.metaKey||e.shiftKey)&&!e.target.closest('a,button,select,input,label')){e.preventDefault();selectionner(row.dataset.row,e)}
+},true);
+document.addEventListener('mousedown',e=>{if(e.shiftKey&&e.target.closest('[data-row]'))e.preventDefault()});
+
+/* ===================== Actions (avec Annuler) ===================== */
+function sauver(){Store.enregistrer(ETAT)}
+function action(msg,fn){
+  const avant=JSON.stringify(ETAT);fn();sauver();rendre();
+  annul=()=>{ETAT=JSON.parse(avant);sauver();rendre()};
+  $('toast-t').textContent=msg;$('toast').hidden=false;clearTimeout(action.t);action.t=setTimeout(()=>{$('toast').hidden=true;annul=null},6000)}
+function offre(id){return D.offres.find(o=>o.id===id)}
+function setMem(o,l){ETAT.mem[o.id]=l.length?l:['atrier']}
+function changerStatut(o,s){
+  const k=liste+'|'+o.id,x=ETAT.st[k]||{s:'nouveau'};
+  const nv=x.s===s?'nouveau':s;
+  const y=Object.assign({},x,{s:nv});
+  if(nv==='postule'&&!y.dp)y.dp=auj();
+  ETAT.st[k]=y;
+  return nv}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');
+  if(!b){if(!e.target.closest('.pop'))fermerPop();return}
+  const act=b.dataset.act, id=b.dataset.id||b.closest('.pop')?.dataset.id, o=id&&offre(id);
+  if(act==='menu'){$('pop')&&$('pop').dataset.id===id?fermerPop():popMenu(b,o);return}
+  if(!o)return;
+  if(act==='st'){const s=b.dataset.s;let nv;action('',()=>{nv=changerStatut(o,s)});
+    $('toast-t').textContent=nv==='nouveau'?'Statut retiré':nv==='pasinteresse'?'Offre masquée (Pas intéressé)':'Statut : '+STATUTS.find(x=>x.id===nv).nom+(VISIBLES.includes(nv)?'':' · offre masquée')}
+  else if(act==='rel'){action('Relance notée',()=>{const k=liste+'|'+o.id,x=ETAT.st[k];x.n=(x.n||0)+1;x.dr=auj()})}
+  else if(act==='transfer'){const to=b.dataset.to;fermerPop();action('Transférée à '+nomListe(to),()=>{setMem(o,[...listesDe(o).filter(l=>l!==liste),to]);ETAT.arr[to+'|'+o.id]=new Date().toISOString()})}
+  else if(act==='share'){const to=b.dataset.to;fermerPop();action('Partagée avec '+nomListe(to),()=>{setMem(o,[...listesDe(o),to]);ETAT.arr[to+'|'+o.id]=new Date().toISOString()})}
+  else if(act==='notme'){fermerPop();action('Renvoyée dans « À trier »',()=>{setMem(o,listesDe(o).filter(l=>l!==liste))})}
+  else if(act==='assign'){const to=b.dataset.to;action('Ajoutée à la liste '+nomListe(to),()=>{setMem(o,[...listesDe(o).filter(l=>l!=='atrier'),to]);ETAT.arr[to+'|'+o.id]=new Date().toISOString()})}
+});
+document.addEventListener('change',e=>{
+  const s=e.target.closest('select[data-act]');if(!s)return;const o=offre(s.dataset.id);if(!o||!s.value)return;
+  if(s.dataset.act==='st-sel')action('Statut : '+STATUTS.find(x=>x.id===s.value).nom,()=>{const k=liste+'|'+o.id;const x=Object.assign({},ETAT.st[k]||{},{s:s.value});if(s.value==='postule'&&!x.dp)x.dp=auj();ETAT.st[k]=x});
+  if(s.dataset.act==='assign-sel'){const to=s.value;action('Ajoutée à la liste '+nomListe(to),()=>{setMem(o,[to]);ETAT.arr[to+'|'+o.id]=new Date().toISOString()})}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('pop'))fermerPop();else if(SEL.size){SEL.clear();ancre=null;rendre()}}});
+$('toast-u').onclick=()=>{if(annul){annul();annul=null}$('toast').hidden=true};
+
+/* Filtres */
+const majF=()=>{limite=60;garderFiltres();rendre()};
+$('filters').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;const g=c.dataset.g,v=c.dataset.v;
+  const cle={'f-st':'st','f-c':'c','f-vg':'vg','f-tp':'tp','f-src':'src'}[g];
+  if(g==='f-age')F.age=F.age===v?'':v;else{const a=F[cle];const i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
+  relanceSeule=false;majF()});
+$('q').addEventListener('input',e=>{F.q=e.target.value.trim();majF()});
+$('smin').addEventListener('input',e=>{F.smin=+e.target.value;$('smin-o').textContent=F.smin?'≥ '+euro(F.smin):'aucun';clearTimeout(majF.t);majF.t=setTimeout(majF,120)});
+$('sinc').addEventListener('change',e=>{F.sinc=e.target.checked;majF()});
+$('hinc').addEventListener('change',e=>{F.hinc=e.target.checked;majF()});
+$('frais').addEventListener('change',e=>{F.frais=e.target.checked;majF()});
+['hmin','hmax'].forEach(id=>$(id).addEventListener('input',e=>{F[id]=e.target.value;clearTimeout(majF.t);majF.t=setTimeout(majF,250)}));
+$('tri').addEventListener('change',e=>{F.tri=e.target.value;majF()});
+const reset=()=>{F=filtresDefaut();relanceSeule=false;majF()};
+$('reset').onclick=reset;
+$('actives').addEventListener('click',e=>{
+  if(e.target.id==='reset2')return reset();
+  const k=e.target.closest('.active')?.dataset.k;if(!k)return;
+  if(k==='rel')relanceSeule=false;else if(k==='q')F.q='';else if(k==='smin')F.smin=0;else if(k==='h'){F.hmin='';F.hmax=''}else if(k==='age')F.age='';else if(k==='frais')F.frais=true;
+  else{const [c,v]=k.split(/:(.*)/);if(c==='st+')F.st.push(v);else F[c]=F[c].filter(x=>x!==v)}
+  majF()});
+$('ftoggle').onclick=()=>{const f=$('filters'),o=f.dataset.open!=='true';f.dataset.open=o;$('ftoggle').setAttribute('aria-expanded',o)};
+document.querySelectorAll('.seg.view button').forEach(b=>b.onclick=()=>{vue=b.dataset.view;PREF.vue=vue;ecrire(CLE_PREF,PREF);rendre()});
+$('more').onclick=()=>{limite+=60;rendre()};
+
+/* Navigation entre listes (#julien, #nour…) et repère « Nouveau » */
+let voulu='';
+function ouvrir(){
+  const ids=[...D.listes.map(l=>l.id),'atrier'];
+  const h=voulu||location.hash.slice(1);liste=ids.includes(h)?h:(ids.includes(PREF.liste)?PREF.liste:'julien');
+  PREF.liste=liste;
+  if(!depuis[liste]){const prec=PREF.vus[liste];depuis[liste]=prec||new Date(new Date(D.maj).getTime()-JOUR).toISOString();PREF.vus[liste]=new Date().toISOString()}
+  ecrire(CLE_PREF,PREF);chargerFiltres();SEL.clear();ancre=null;limite=60;rendre()}
+window.addEventListener('hashchange',()=>{voulu='';ouvrir()});
+// Dans Apps Script, la page est dans un cadre : un lien #liste ferait sortir du cadre. On change d'onglet sans recharger.
+$('tabs').addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;e.preventDefault();
+  voulu=a.getAttribute('href').slice(1);history.replaceState(null,'','#'+voulu);ouvrir()});
+
+
+Store.charger().then(d=>{
+  D=d;vue=PREF.vue||'cards';
+  ETAT=d.etat||{};['st','mem','arr'].forEach(k=>ETAT[k]=ETAT[k]||{});BASE=copie(ETAT);
+  const m=new Date(d.maj);
+  $('maj').textContent=`${d.offres.length.toLocaleString('fr-FR')} offres · mise à jour le ${m.toLocaleDateString('fr-FR')} à ${m.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · prochaines vers 7 h et 18 h`;
+  ouvrir();
+}).catch(()=>{$('out').innerHTML='<div class="empty">Les offres n’ont pas pu être chargées. Recharge la page.</div>';$('maj').textContent='Données indisponibles'});
+</script>
+</body></html>
