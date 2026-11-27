@@ -344,6 +344,11 @@ const PREF=lire(CLE_PREF,{filtres:{},vus:{},vue:'cards'});
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+// Liens enregistrés avant la correction : APEC sans ?selectedIndex, Glassdoor raccourci
+const lienOffre=u=>{if(!u)return u;
+  if(/apec\.fr\/.*detail-offre\/\w+$/.test(u))return u+'?selectedIndex=0&page=0';
+  const g=u.match(/glassdoor\.fr\/job-listing\/j\?jl=(\d+)/);if(g)return 'https://www.glassdoor.fr/partner/jobListing.htm?jobListingId='+g[1];
+  return u};
 const auj=()=>new Date().toISOString().slice(0,10);
 const jours=d=>d?Math.floor((Date.now()-new Date(d+'T12:00:00').getTime())/JOUR):null;
 const euro=n=>n.toLocaleString('fr-FR')+' €';
@@ -486,7 +491,7 @@ function popMenu(btn,o){
 function fermerPop(){const p=$('pop');if(p){p.previousElementSibling?.setAttribute('aria-expanded','false');p.remove()}}
 
 function carte(o,x,dejaIci){
-  const lien=o.u?`<a href="${esc(o.u)}" target="_blank" rel="noopener">${esc(o.t)}</a>`:esc(o.t);
+  const lien=o.u?`<a href="${esc(lienOffre(o.u))}" target="_blank" rel="noopener">${esc(o.t)}</a>`:esc(o.t);
   const meta=x.dp?`Postulé le ${dateFr(x.dp)}${x.n?' · relancé '+(x.n>1?x.n+' fois':'le '+dateFr(x.dr)):''}`:'';
   let bas;
   if(liste==='atrier'){
@@ -509,7 +514,7 @@ function carte(o,x,dejaIci){
     <div class="sline">${bas}</div></article>`}
 
 function ligne(o,x,dejaIci){
-  const lien=o.u?`<a href="${esc(o.u)}" target="_blank" rel="noopener">${esc(o.t)}</a>`:esc(o.t);
+  const lien=o.u?`<a href="${esc(lienOffre(o.u))}" target="_blank" rel="noopener">${esc(o.t)}</a>`:esc(o.t);
   const sal=o.smin==null?'<span class="muted">—</span>':`<span class="num" title="${esc(o.sal)}">${o.smin===o.smax?euro(o.smin):euro(o.smin).replace(' €','')+'–'+euro(o.smax)}</span>`;
   const statut=liste==='atrier'
     ?`<select data-act="assign-sel" data-id="${o.id}" aria-label="Attribuer"><option value="">Pour…</option>${D.listes.map(l=>`<option value="${l.id}">${esc(l.nom)}</option>`).join('')}</select>`
