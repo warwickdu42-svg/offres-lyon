@@ -61,6 +61,14 @@ button,select,input{font:inherit;color:inherit}
 .tile span{font-size:12.5px;color:var(--muted)}
 button.tile{cursor:pointer}
 button.tile:hover{border-color:var(--accent)}
+.tile .ct{display:none}
+button.tile{font:inherit;color:inherit}
+@media (max-width:760px){
+  .tiles{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none;margin:0 -4px;padding:2px 4px}
+  .tiles::-webkit-scrollbar{display:none}
+  .tile{flex:0 0 auto;flex-direction:row;align-items:baseline;gap:6px;padding:8px 12px;border-radius:999px}
+  .tile b{font-size:17px}.tile .lg{display:none}.tile .ct{display:inline;font-size:13px}
+}
 .tile.hot{border-color:var(--warn);background:var(--warn-soft)}
 .tile.hot b,.tile.hot span{color:var(--warn)}
 .tile[aria-pressed="true"]{outline:2px solid var(--warn);outline-offset:1px}
@@ -69,7 +77,24 @@ button.tile:hover{border-color:var(--accent)}
 .main{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;align-items:start}
 @media (max-width:960px){.main{grid-template-columns:minmax(0,1fr)}}
 .filters{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:16px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow-y:auto}
-@media (max-width:960px){.filters{position:static;max-height:none}.filters[data-open="false"]{display:none}}
+@media (max-width:960px){
+  .filters{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:70;max-height:88vh;border-radius:16px 16px 0 0;
+    padding:0 16px calc(84px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.25);transition:transform .22s}
+  .filters[data-open="false"]{transform:translateY(105%);visibility:hidden}
+  .fhead{display:flex!important}
+  .ffoot{display:block!important}
+  body.fopen{overflow:hidden}
+  .ftoggle{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:45;border-radius:999px;padding:12px 18px;
+    box-shadow:0 4px 16px rgba(0,0,0,.25);background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+  body.has-bulk .ftoggle{display:none}
+  .results{padding-bottom:70px}
+}
+.fhead{display:none;position:sticky;top:0;z-index:2;background:var(--surface);justify-content:space-between;align-items:center;padding:14px 0 10px;margin-bottom:-6px;border-bottom:1px solid var(--line)}
+.fhead b{font:700 18px var(--f-display)}
+.fhead button{border:0;background:none;font-size:26px;line-height:1;cursor:pointer;color:var(--ink);padding:0 4px}
+.ffoot{display:none;position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+.ffoot button{width:100%;padding:14px;border-radius:10px;border:0;background:var(--accent);color:#fff;font:600 15px inherit;cursor:pointer}
+.fond{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:65}
 .ftoggle{display:none}
 @media (max-width:960px){.ftoggle{display:inline-flex}}
 .fgroup{display:flex;flex-direction:column;gap:7px}
@@ -204,7 +229,9 @@ body{margin:0}
   <section class="tiles" id="tiles" aria-label="Suivi"></section>
 
   <div class="main">
-    <aside class="filters" id="filters" data-open="false" aria-label="Filtres">
+    <div class="fond" id="fond" hidden></div>
+<aside class="filters" id="filters" data-open="false" aria-label="Filtres">
+<div class="fhead"><b>Filtres</b><button type="button" id="fclose" aria-label="Fermer">×</button></div>
       <div class="fgroup">
         <label class="lbl" for="q">Rechercher</label>
         <input class="field" id="q" type="search" placeholder="Poste, entreprise, ville…" autocomplete="off">
@@ -230,6 +257,7 @@ body{margin:0}
         <div class="fgroup"><span class="lbl">Site</span><div class="chips" id="f-src"></div></div>
       </details>
       <button type="button" class="linkbtn" id="reset" style="align-self:flex-start">Réinitialiser les filtres</button>
+<div class="ffoot"><button type="button" id="fvoir">Voir les offres</button></div>
     </aside>
 
     <section class="results" aria-live="polite">
@@ -304,7 +332,7 @@ const VISIBLES=['nouveau','interesse','entretien'];
 const CONTRATS=['CDI','CDD','Intérim','Alternance','Extra','Indépendant','Fonction publique','Stage','Non précisé'];
 const AGES=[['1','24 h',1],['7','7 jours',7],['30','30 jours',30]];
 const JOUR=864e5;
-let D=null, ETAT=null, liste='julien', limite=60, vue='cards', relanceSeule=false, depuis={}, annul=null;
+let D=null, ETAT=null, liste='julien', limite=60, vue='cards', tuile='', depuis={}, annul=null;
 const PREF=lire(CLE_PREF,{filtres:{},vus:{},vue:'cards'});
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -326,13 +354,20 @@ function filtresDefaut(){return{q:'',st:[...VISIBLES],c:[],vg:[],smin:0,ssal:fal
 const vieux=o=>{const j=jours(o.pub||o.recu);return j!=null&&j>30};
 let SEL=new Set(), ORDRE=[], FILTRES=[], ancre=null;
 let F=filtresDefaut();
-function chargerFiltres(){F=Object.assign(filtresDefaut(),PREF.filtres[liste]||{});relanceSeule=false}
+function chargerFiltres(){F=Object.assign(filtresDefaut(),PREF.filtres[liste]||{});tuile=''}
 function garderFiltres(){PREF.filtres[liste]=F;ecrire(CLE_PREF,PREF)}
 
 function offresListe(l){return D.offres.filter(o=>listesDe(o).includes(l))}
+// Tuile choisie : on montre exactement les offres qu'elle compte, sans les autres filtres
+const TUILES={
+  nouv:{nom:'Nouvelles',f:(o,x)=>estNouveau(o)},
+  atraiter:{nom:'À traiter',f:(o,x)=>VISIBLES.includes(x.s)},
+  semaine:{nom:'Candidatures 7 jours',f:(o,x)=>x.dp&&jours(x.dp)<7},
+  rel:{nom:'À relancer',f:(o,x)=>arelancer(x)},
+  ent:{nom:'Entretiens',f:(o,x)=>x.s==='entretien'}};
 function passe(o,x,sauf){
-  if(sauf!=='st'&&!relanceSeule&&!F.st.includes(x.s))return false;
-  if(relanceSeule&&!arelancer(x))return false;
+  if(tuile)return !!TUILES[tuile].f(o,x)&&(!F.q||cherche(o));
+  if(sauf!=='st'&&!F.st.includes(x.s))return false;
   if(sauf!=='c'&&F.c.length&&!F.c.includes(o.c||'Non précisé'))return false;
   if(sauf!=='vg'&&F.vg.length&&!F.vg.includes(o.vg))return false;
   if(F.smin>0){if(o.smax==null){if(!F.ssal)return false}else if(o.smax<F.smin)return false}
@@ -344,6 +379,7 @@ function passe(o,x,sauf){
   if(sauf!=='src'&&F.src.length&&!o.src.some(s=>F.src.includes(s)))return false;
   if(F.q){const q=norm(F.q);if(!norm(o.t+' '+o.e+' '+o.v+' '+o.desc+' '+o.al).includes(q))return false}
   return true}
+const cherche=o=>norm(o.t+' '+o.e+' '+o.v+' '+o.desc+' '+o.al).includes(norm(F.q));
 const TRIS={
   date:(a,b)=>(b.pub||b.recu).localeCompare(a.pub||a.recu)||b.recu.localeCompare(a.recu),
   sal:(a,b)=>(b.smax??-1)-(a.smax??-1),
@@ -369,13 +405,12 @@ function rendreTuiles(base){
   const rel=avec.filter(([,x])=>arelancer(x)).length;
   const ent=avec.filter(([,x])=>x.s==='entretien').length;
   if(liste==='atrier'){$('tiles').innerHTML=`<div class="tile" style="grid-column:1/-1"><b class="num">${base.length}</b><span>offres qu'aucune règle n'a pu attribuer. Choisis pour qui elles sont : elles partent dans la bonne liste.</span></div>`;return}
-  $('tiles').innerHTML=`
-    <div class="tile"><b class="num">${nouv}</b><span>nouvelles depuis ta dernière visite</span></div>
-    <div class="tile"><b class="num">${atraiter}</b><span>à traiter</span></div>
-    <div class="tile"><b class="num">${semaine}</b><span>candidatures ces 7 derniers jours</span></div>
-    <button type="button" class="tile ${rel?'hot':''}" id="t-rel" aria-pressed="${relanceSeule}"><b class="num">${rel}</b><span>à relancer${rel?' · voir':''}</span></button>
-    <div class="tile"><b class="num">${ent}</b><span>entretien${ent>1?'s':''} en cours</span></div>`;
-  $('t-rel').onclick=()=>{relanceSeule=!relanceSeule;limite=60;rendre()}}
+  const T=(id,n,long,court,cls='')=>`<button type="button" class="tile ${cls}" data-t="${id}" aria-pressed="${tuile===id}"><b class="num">${n}</b><span class="lg">${long}</span><span class="ct">${court}</span></button>`;
+  $('tiles').innerHTML=T('nouv',nouv,'nouvelles depuis ta dernière visite','nouvelles')+T('atraiter',atraiter,'à traiter','à traiter')
+    +T('rel',rel,'à relancer','à relancer',rel?'hot':'')+T('ent',ent,'entretien'+(ent>1?'s':'')+' en cours','entretien'+(ent>1?'s':''))
+    +T('semaine',semaine,'candidatures ces 7 derniers jours','candidatures (7 j)');
+  $('tiles').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tuile=tuile===b.dataset.t?'':b.dataset.t;limite=60;rendre();
+    $('count').scrollIntoView({behavior:'smooth',block:'start'})})}
 
 function chips(id,valeurs,sel,compte,lib){
   $(id).innerHTML=valeurs.filter(v=>compte.get(v)||sel.includes(v)).map(v=>
@@ -399,7 +434,7 @@ function rendreFiltres(base){
 
 function etiquettesActives(){
   const t=[],D0=filtresDefaut();
-  if(relanceSeule)t.push(['rel','À relancer']);
+  if(tuile)t.push(['rel',TUILES[tuile].nom+' · toutes']);
   if(F.q)t.push(['q','« '+F.q+' »']);
   if(F.st.join()!==D0.st.join())F.st.filter(s=>!VISIBLES.includes(s)).forEach(s=>t.push(['st:'+s,STATUTS.find(x=>x.id===s).nom]));
   VISIBLES.filter(s=>!F.st.includes(s)).forEach(s=>t.push(['st+:'+s,'Sans « '+STATUTS.find(x=>x.id===s).nom+' »']));
@@ -485,6 +520,7 @@ function rendre(){
   FILTRES=avec.map(([o])=>o.id);ORDRE=vis.map(([o])=>o.id);
   const ok=new Set(FILTRES);[...SEL].forEach(id=>{if(!ok.has(id))SEL.delete(id)});
   $('count').innerHTML=`<b>${n}</b> offre${n>1?'s':''} sur ${base.length}`;
+  $('fvoir').textContent=n?`Voir ${n} offre${n>1?'s':''}`:'Aucune offre : retire un filtre';
   if(!n){$('out').innerHTML=`<div class="empty">${liste==='atrier'&&!base.length?'Rien à trier : toutes les offres ont trouvé leur liste.':'Aucune offre ne correspond. Retire un filtre ou clique sur « Réinitialiser les filtres ».'}</div>`}
   else if(vue==='table'&&matchMedia('(min-width:761px)').matches){
     const tout=vis.length&&vis.every(([o])=>SEL.has(o.id));
@@ -574,7 +610,7 @@ const majF=()=>{limite=60;garderFiltres();rendre()};
 $('filters').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;const g=c.dataset.g,v=c.dataset.v;
   const cle={'f-st':'st','f-c':'c','f-vg':'vg','f-tp':'tp','f-src':'src'}[g];
   if(g==='f-age')F.age=F.age===v?'':v;else{const a=F[cle];const i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
-  relanceSeule=false;majF()});
+  tuile='';majF()});
 $('q').addEventListener('input',e=>{F.q=e.target.value.trim();majF()});
 $('smin').addEventListener('input',e=>{F.smin=+e.target.value;$('smin-o').textContent=F.smin?'≥ '+euro(F.smin):'aucun';clearTimeout(majF.t);majF.t=setTimeout(majF,120)});
 $('ssal').addEventListener('change',e=>{F.ssal=e.target.checked;majF()});
@@ -582,15 +618,19 @@ $('shrs').addEventListener('change',e=>{F.shrs=e.target.checked;majF()});
 $('frais').addEventListener('change',e=>{F.frais=e.target.checked;majF()});
 ['hmin','hmax'].forEach(id=>$(id).addEventListener('input',e=>{F[id]=e.target.value;clearTimeout(majF.t);majF.t=setTimeout(majF,250)}));
 $('tri').addEventListener('change',e=>{F.tri=e.target.value;majF()});
-const reset=()=>{F=filtresDefaut();relanceSeule=false;majF()};
+const reset=()=>{F=filtresDefaut();tuile='';majF()};
 $('reset').onclick=reset;
 $('actives').addEventListener('click',e=>{
   if(e.target.id==='reset2')return reset();
   const k=e.target.closest('.active')?.dataset.k;if(!k)return;
-  if(k==='rel')relanceSeule=false;else if(k==='q')F.q='';else if(k==='smin')F.smin=0;else if(k==='h'){F.hmin='';F.hmax=''}else if(k==='age')F.age='';else if(k==='frais')F.frais=true;
+  if(k==='rel')tuile='';else if(k==='q')F.q='';else if(k==='smin')F.smin=0;else if(k==='h'){F.hmin='';F.hmax=''}else if(k==='age')F.age='';else if(k==='frais')F.frais=true;
   else{const [c,v]=k.split(/:(.*)/);if(c==='st+')F.st.push(v);else F[c]=F[c].filter(x=>x!==v)}
   majF()});
-$('ftoggle').onclick=()=>{const f=$('filters'),o=f.dataset.open!=='true';f.dataset.open=o;$('ftoggle').setAttribute('aria-expanded',o)};
+const mobile=()=>matchMedia('(max-width:960px)').matches;
+function panneau(o){$('filters').dataset.open=o;$('ftoggle').setAttribute('aria-expanded',o);$('fond').hidden=!(o&&mobile());
+  document.body.classList.toggle('fopen',o&&mobile());if(!o&&mobile())$('count').scrollIntoView({block:'start'})}
+$('ftoggle').onclick=()=>panneau($('filters').dataset.open!=='true');
+$('fclose').onclick=$('fvoir').onclick=$('fond').onclick=()=>panneau(false);
 document.querySelectorAll('.seg.view button').forEach(b=>b.onclick=()=>{vue=b.dataset.view;PREF.vue=vue;ecrire(CLE_PREF,PREF);rendre()});
 $('more').onclick=()=>{limite+=60;rendre()};
 
