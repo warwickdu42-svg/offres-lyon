@@ -215,13 +215,13 @@ body{margin:0}
       <div class="fgroup">
         <label class="lbl" for="smin">Salaire minimum (brut / mois)</label>
         <div class="range"><input type="range" id="smin" min="0" max="4500" step="100" value="0"><output id="smin-o" for="smin">aucun</output></div>
-        <label class="check"><input type="checkbox" id="sinc" checked> Inclure les offres sans salaire</label>
+        <label class="check"><input type="checkbox" id="ssal"> Inclure les offres sans salaire</label>
       </div>
       <div class="fgroup">
         <span class="lbl">Temps de travail</span>
         <div class="chips" id="f-tp"></div>
         <div class="hrow"><label for="hmin">De</label><input id="hmin" type="number" min="0" max="48" inputmode="numeric" placeholder="0"><label for="hmax">à</label><input id="hmax" type="number" min="0" max="48" inputmode="numeric" placeholder="48"><span class="muted">h / semaine</span></div>
-        <label class="check"><input type="checkbox" id="hinc" checked> Inclure les heures non précisées</label>
+        <label class="check"><input type="checkbox" id="shrs"> Inclure les heures non précisées</label>
       </div>
       <div class="fgroup"><span class="lbl">Publiée</span><div class="chips" id="f-age"></div>
         <label class="check"><input type="checkbox" id="frais" checked> Masquer les offres de plus d'un mois <span class="num" id="frais-n"></span></label></div>
@@ -322,7 +322,7 @@ function arelancer(x){if(x.s!=='postule'||!x.dp)return false;const n=x.n||0;
   if(n===0)return jours(x.dp)>=7; if(n===1)return jours(x.dr)>=7; return false}
 
 /* ===================== Filtres ===================== */
-function filtresDefaut(){return{q:'',st:[...VISIBLES],c:[],vg:[],smin:0,sinc:true,tp:[],hmin:'',hmax:'',hinc:true,age:'',frais:true,src:[],tri:'date'}}
+function filtresDefaut(){return{q:'',st:[...VISIBLES],c:[],vg:[],smin:0,ssal:false,tp:[],hmin:'',hmax:'',shrs:false,age:'',frais:true,src:[],tri:'date'}}
 const vieux=o=>{const j=jours(o.pub||o.recu);return j!=null&&j>30};
 let SEL=new Set(), ORDRE=[], FILTRES=[], ancre=null;
 let F=filtresDefaut();
@@ -335,10 +335,10 @@ function passe(o,x,sauf){
   if(relanceSeule&&!arelancer(x))return false;
   if(sauf!=='c'&&F.c.length&&!F.c.includes(o.c||'Non précisé'))return false;
   if(sauf!=='vg'&&F.vg.length&&!F.vg.includes(o.vg))return false;
-  if(F.smin>0){if(o.smax==null){if(!F.sinc)return false}else if(o.smax<F.smin)return false}
+  if(F.smin>0){if(o.smax==null){if(!F.ssal)return false}else if(o.smax<F.smin)return false}
   if(sauf!=='tp'&&F.tp.length&&!F.tp.includes(o.tp||'Non précisé'))return false;
   const hmin=F.hmin===''?null:+F.hmin,hmax=F.hmax===''?null:+F.hmax;
-  if(hmin!=null||hmax!=null){if(o.h==null){if(!F.hinc)return false}else if((hmin!=null&&o.h<hmin)||(hmax!=null&&o.h>hmax))return false}
+  if(hmin!=null||hmax!=null){if(o.h==null){if(!F.shrs)return false}else if((hmin!=null&&o.h<hmin)||(hmax!=null&&o.h>hmax))return false}
   if(F.frais&&vieux(o))return false;
   if(sauf!=='age'&&F.age){const j=jours(o.pub||o.recu);if(j==null||j>+F.age)return false}
   if(sauf!=='src'&&F.src.length&&!o.src.some(s=>F.src.includes(s)))return false;
@@ -393,8 +393,8 @@ function rendreFiltres(base){
   const ac=new Map(AGES.map(([k,,n])=>[k,base.filter(o=>{const j=jours(o.pub||o.recu);return j!=null&&j<=n&&passe(o,statutDe(o,liste),'age')}).length]));
   chips('f-age',AGES.map(a=>a[0]),F.age?[F.age]:[],ac,v=>AGES.find(a=>a[0]===v)[1]);
   chips('f-src',[...new Set(D.offres.flatMap(o=>o.src))].sort(),F.src,compter(base,'src',o=>o.src));
-  $('q').value=F.q;$('smin').value=F.smin;$('smin-o').textContent=F.smin?'≥ '+euro(F.smin):'aucun';$('sinc').checked=F.sinc;
-  $('hmin').value=F.hmin;$('hmax').value=F.hmax;$('hinc').checked=F.hinc;$('tri').value=F.tri;
+  $('q').value=F.q;$('smin').value=F.smin;$('smin-o').textContent=F.smin?'≥ '+euro(F.smin):'aucun';$('ssal').checked=F.ssal;
+  $('hmin').value=F.hmin;$('hmax').value=F.hmax;$('shrs').checked=F.shrs;$('tri').value=F.tri;
   $('frais').checked=F.frais;const nv=base.filter(vieux).length;$('frais-n').textContent=nv?'('+nv+')':'';}
 
 function etiquettesActives(){
@@ -577,8 +577,8 @@ $('filters').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!
   relanceSeule=false;majF()});
 $('q').addEventListener('input',e=>{F.q=e.target.value.trim();majF()});
 $('smin').addEventListener('input',e=>{F.smin=+e.target.value;$('smin-o').textContent=F.smin?'≥ '+euro(F.smin):'aucun';clearTimeout(majF.t);majF.t=setTimeout(majF,120)});
-$('sinc').addEventListener('change',e=>{F.sinc=e.target.checked;majF()});
-$('hinc').addEventListener('change',e=>{F.hinc=e.target.checked;majF()});
+$('ssal').addEventListener('change',e=>{F.ssal=e.target.checked;majF()});
+$('shrs').addEventListener('change',e=>{F.shrs=e.target.checked;majF()});
 $('frais').addEventListener('change',e=>{F.frais=e.target.checked;majF()});
 ['hmin','hmax'].forEach(id=>$(id).addEventListener('input',e=>{F[id]=e.target.value;clearTimeout(majF.t);majF.t=setTimeout(majF,250)}));
 $('tri').addEventListener('change',e=>{F.tri=e.target.value;majF()});
