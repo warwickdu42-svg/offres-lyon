@@ -94,6 +94,11 @@ button.tile{font:inherit;color:inherit}
 .fhead button{border:0;background:none;font-size:26px;line-height:1;cursor:pointer;color:var(--ink);padding:0 4px}
 .ffoot{display:none;position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
 .ffoot button{width:100%;padding:14px;border-radius:10px;border:0;background:var(--accent);color:#fff;font:600 15px inherit;cursor:pointer}
+.actp{display:none}
+@media (max-width:960px){
+  .actp:not([hidden]){display:flex;flex-direction:column;gap:6px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  #actives .active:not([data-k="rel"]),#actives #reset2{display:none}
+}
 .fond{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:65}
 .ftoggle{display:none}
 @media (max-width:960px){.ftoggle{display:inline-flex}}
@@ -232,6 +237,7 @@ body{margin:0}
     <div class="fond" id="fond" hidden></div>
 <aside class="filters" id="filters" data-open="false" aria-label="Filtres">
 <div class="fhead"><b>Filtres</b><button type="button" id="fclose" aria-label="Fermer">×</button></div>
+<div class="actp" id="actives-p" hidden></div>
       <div class="fgroup">
         <label class="lbl" for="q">Rechercher</label>
         <input class="field" id="q" type="search" placeholder="Poste, entreprise, ville…" autocomplete="off">
@@ -443,6 +449,9 @@ function etiquettesActives(){
   if(F.hmin!==''||F.hmax!=='')t.push(['h',(F.hmin||0)+'–'+(F.hmax||48)+' h']);
   if(F.age)t.push(['age','Publiée < '+AGES.find(a=>a[0]===F.age)[1]]);
   if(!F.frais)t.push(['frais','Offres de plus d\'un mois incluses']);
+  const pan=t.filter(([k])=>k!=='rel');
+  $('actives-p').innerHTML='<span class="lbl">Filtres en cours</span><div class="chips">'+pan.map(([k,l])=>`<button type="button" class="active" data-k="${esc(k)}">${esc(l)} ✕</button>`).join('')+'</div>';
+  $('actives-p').hidden=!pan.length;
   $('actives').innerHTML=t.map(([k,l])=>`<button type="button" class="active" data-k="${esc(k)}" title="Retirer ce filtre">${esc(l)}</button>`).join('')+(t.length?'<button type="button" class="linkbtn" id="reset2">Tout réinitialiser</button>':'');
   const n=t.length;$('ftoggle').textContent='Filtres'+(n?' ('+n+')':'');}
 
@@ -620,12 +629,13 @@ $('frais').addEventListener('change',e=>{F.frais=e.target.checked;majF()});
 $('tri').addEventListener('change',e=>{F.tri=e.target.value;majF()});
 const reset=()=>{F=filtresDefaut();tuile='';majF()};
 $('reset').onclick=reset;
-$('actives').addEventListener('click',e=>{
+const retirer=e=>{
   if(e.target.id==='reset2')return reset();
   const k=e.target.closest('.active')?.dataset.k;if(!k)return;
   if(k==='rel')tuile='';else if(k==='q')F.q='';else if(k==='smin')F.smin=0;else if(k==='h'){F.hmin='';F.hmax=''}else if(k==='age')F.age='';else if(k==='frais')F.frais=true;
   else{const [c,v]=k.split(/:(.*)/);if(c==='st+')F.st.push(v);else F[c]=F[c].filter(x=>x!==v)}
-  majF()});
+  majF()};
+$('actives').addEventListener('click',retirer);$('actives-p').addEventListener('click',retirer);
 const mobile=()=>matchMedia('(max-width:960px)').matches;
 function panneau(o){$('filters').dataset.open=o;$('ftoggle').setAttribute('aria-expanded',o);$('fond').hidden=!(o&&mobile());
   document.body.classList.toggle('fopen',o&&mobile());if(!o&&mobile())$('count').scrollIntoView({block:'start'})}
