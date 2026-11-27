@@ -80,7 +80,7 @@ button.tile{font:inherit;color:inherit}
 @media (max-width:960px){
   .filters{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:70;max-height:88vh;border-radius:16px 16px 0 0;
     padding:0 16px calc(84px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.25);transition:transform .22s}
-  .filters[data-open="false"]{transform:translateY(105%);visibility:hidden}
+  .filters[data-open="false"]{transform:translateY(105%);visibility:hidden;content-visibility:hidden}
   .fhead{display:flex!important}
   .ffoot{display:block!important}
   body.fopen{overflow:hidden}
@@ -139,7 +139,7 @@ details.more .fgroup+.fgroup{margin-top:14px}
 /* Cartes */
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
 @media (max-width:420px){.cards{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:9px;min-width:0;position:relative}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:9px;min-width:0;position:relative;content-visibility:auto;contain-intrinsic-size:auto 420px}
 .card.is-new{border-color:var(--accent)}
 .card h3{font:600 15.5px/1.3 var(--f-body)}
 .card h3 a{color:var(--ink);text-decoration:none}
@@ -289,7 +289,7 @@ body{margin:0}
       </div>
       <p class="hint">Pour trier plusieurs offres d'un coup : coche les cases, ou Ctrl + clic (Cmd sur Mac) pour en ajouter une, Maj + clic pour sélectionner de l'une à l'autre.</p>
       <div id="out"><div class="empty">Chargement des offres…</div></div>
-      <button type="button" class="more-btn" id="more" hidden>Afficher 60 offres de plus</button>
+      <button type="button" class="more-btn" id="more" hidden>Afficher plus d’offres</button>
     </section>
   </div>
 
@@ -338,7 +338,8 @@ const VISIBLES=['nouveau','interesse','entretien'];
 const CONTRATS=['CDI','CDD','Intérim','Alternance','Extra','Indépendant','Fonction publique','Stage','Non précisé'];
 const AGES=[['1','24 h',1],['7','7 jours',7],['30','30 jours',30]];
 const JOUR=864e5;
-let D=null, ETAT=null, liste='julien', limite=60, vue='cards', tuile='', depuis={}, annul=null;
+const PAGE=matchMedia('(max-width:760px)').matches?30:60;
+let D=null, ETAT=null, liste='julien', limite=PAGE, vue='cards', tuile='', depuis={}, annul=null;
 const PREF=lire(CLE_PREF,{filtres:{},vus:{},vue:'cards'});
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -415,7 +416,7 @@ function rendreTuiles(base){
   $('tiles').innerHTML=T('nouv',nouv,'nouvelles depuis ta dernière visite','nouvelles')+T('atraiter',atraiter,'à traiter','à traiter')
     +T('rel',rel,'à relancer','à relancer',rel?'hot':'')+T('ent',ent,'entretien'+(ent>1?'s':'')+' en cours','entretien'+(ent>1?'s':''))
     +T('semaine',semaine,'candidatures ces 7 derniers jours','candidatures (7 j)');
-  $('tiles').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tuile=tuile===b.dataset.t?'':b.dataset.t;limite=60;rendre();
+  $('tiles').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tuile=tuile===b.dataset.t?'':b.dataset.t;limite=PAGE;rendre();
     $('count').scrollIntoView({behavior:'smooth',block:'start'})})}
 
 function chips(id,valeurs,sel,compte,lib){
@@ -615,7 +616,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('pop'))fermerP
 $('toast-u').onclick=()=>{if(annul){annul();annul=null}$('toast').hidden=true};
 
 /* Filtres */
-const majF=()=>{limite=60;garderFiltres();rendre()};
+const majF=()=>{limite=PAGE;garderFiltres();rendre()};
 $('filters').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;const g=c.dataset.g,v=c.dataset.v;
   const cle={'f-st':'st','f-c':'c','f-vg':'vg','f-tp':'tp','f-src':'src'}[g];
   if(g==='f-age')F.age=F.age===v?'':v;else{const a=F[cle];const i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
@@ -642,7 +643,7 @@ function panneau(o){$('filters').dataset.open=o;$('ftoggle').setAttribute('aria-
 $('ftoggle').onclick=()=>panneau($('filters').dataset.open!=='true');
 $('fclose').onclick=$('fvoir').onclick=$('fond').onclick=()=>panneau(false);
 document.querySelectorAll('.seg.view button').forEach(b=>b.onclick=()=>{vue=b.dataset.view;PREF.vue=vue;ecrire(CLE_PREF,PREF);rendre()});
-$('more').onclick=()=>{limite+=60;rendre()};
+$('more').onclick=()=>{limite+=PAGE;rendre()};
 
 /* Navigation entre listes (#julien, #nour…) et repère « Nouveau » */
 let voulu='';
@@ -651,7 +652,7 @@ function ouvrir(){
   const h=voulu||location.hash.slice(1);liste=ids.includes(h)?h:(ids.includes(PREF.liste)?PREF.liste:'julien');
   PREF.liste=liste;
   if(!depuis[liste]){const prec=PREF.vus[liste];depuis[liste]=prec||new Date(new Date(D.maj).getTime()-JOUR).toISOString();PREF.vus[liste]=new Date().toISOString()}
-  ecrire(CLE_PREF,PREF);chargerFiltres();SEL.clear();ancre=null;limite=60;rendre()}
+  ecrire(CLE_PREF,PREF);chargerFiltres();SEL.clear();ancre=null;limite=PAGE;rendre()}
 window.addEventListener('hashchange',()=>{voulu='';ouvrir()});
 // Dans Apps Script, la page est dans un cadre : un lien #liste ferait sortir du cadre. On change d'onglet sans recharger.
 $('tabs').addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;e.preventDefault();
