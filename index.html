@@ -356,7 +356,12 @@ const dateFr=d=>{if(!d)return '—';const j=jours(d);if(j<=0)return "aujourd'hui
 const nomListe=id=>id==='atrier'?'À trier':(D.listes.find(l=>l.id===id)||{}).nom||id;
 
 /* Appartenance d'une offre aux listes (transferts / partages) et statut par liste */
-const listesDe=o=>ETAT.mem[o.id]||[o.l];
+/* Julien : seulement technicien support N1/N2/N3 et technicien systèmes, réseaux, infra (titre sans accents, en minuscules).
+   Les offres transférées ou partagées à la main vers Julien restent visibles. */
+const JULIEN_OUI=/support|helpdesk|help desk|hotline|hotliner|service desk|\bdesk\b|de proximite|technicien(ne)?\W{0,4}(informatique|it\b|systemes?|reseaux?|infra|exploitation informatique)|technicien.{0,40}(systemes? (et|&) reseaux?|reseaux? (et|&) systemes?|informatique|infrastructure)|technician|informaticien|assistant informatique|traitement de l.information|referent technique reseaux|technicien.{0,15}\breseaux?\b.{0,5}(\(|n[123]|informatique|$)/;
+const JULIEN_NON=/(?<!poste d')administrat|ingeni|telecom|toip|telephonie|responsable|chef |architecte|expert|lead|manager|directeur|superviseur|coordinateur|developp|consultant|analyste|alternan|stage|apprenti|chauffag|chaleur|\beau\b|assainissement|poids lourds|mecanicien|electri|electron|cvc|incendie|fibre|vente|commercial|informatique industrielle|automat|scada|statisti|rockwell|colonnes|genie civil|vrd|maintenance (?!informatique)|infirmier|logisticien/;
+const pourJulien=t=>{const s=(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();return JULIEN_OUI.test(s)&&!JULIEN_NON.test(s)};
+const listesDe=o=>ETAT.mem[o.id]||(o.l==='julien'&&!pourJulien(o.t)?[]:[o.l]);
 const statutDe=(o,l)=>ETAT.st[l+'|'+o.id]||{s:'nouveau'};
 function arelancer(x){if(x.s!=='postule'||!x.dp)return false;const n=x.n||0;
   if(n===0)return jours(x.dp)>=7; if(n===1)return jours(x.dr)>=7; return false}
