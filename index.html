@@ -555,11 +555,12 @@ function rendreSelection(){
   $('bulk-n').textContent=k+' offre'+(k>1?'s':'')+' sélectionnée'+(k>1?'s':'');
   const plus=k<FILTRES.length?`<button type="button" class="linkbtn" data-bulk="all">Tout sélectionner (${FILTRES.length})</button>`:'';
   const autres=D.listes.filter(l=>l.id!==liste);
-  if(liste==='atrier'){$('bulk-act').innerHTML=`<span class="lbl">Pour</span>${D.listes.map(l=>`<button type="button" class="st" data-bulk="assign" data-to="${l.id}">${esc(l.nom)}</button>`).join('')}${plus}`;return}
+  const copier=`<button type="button" class="st" data-bulk="liens" title="Copier les liens de toutes les offres sélectionnées, un par ligne">Copier les liens</button>`;
+  if(liste==='atrier'){$('bulk-act').innerHTML=`<span class="lbl">Pour</span>${D.listes.map(l=>`<button type="button" class="st" data-bulk="assign" data-to="${l.id}">${esc(l.nom)}</button>`).join('')}${copier}${plus}`;return}
   $('bulk-act').innerHTML=`<span class="lbl">Statut</span>${STATUTS.map(s=>`<button type="button" class="st" data-bulk="st" data-s="${s.id}">${esc(s.nom)}</button>`).join('')}
     <select id="bulk-tr" aria-label="Transférer la sélection"><option value="">Transférer à…</option>${autres.map(l=>`<option value="${l.id}">${esc(l.nom)}</option>`).join('')}</select>
     <select id="bulk-sh" aria-label="Partager la sélection"><option value="">Partager avec…</option>${autres.map(l=>`<option value="${l.id}">${esc(l.nom)}</option>`).join('')}</select>
-    <button type="button" class="st" data-bulk="notme">Pas pour moi</button>${plus}`}
+    <button type="button" class="st" data-bulk="notme">Pas pour moi</button>${copier}${plus}`}
 function selectionner(id,e){
   if(e.shiftKey&&ancre&&ORDRE.includes(ancre)&&ORDRE.includes(id)){
     const a=ORDRE.indexOf(ancre),b=ORDRE.indexOf(id),[i,j]=a<b?[a,b]:[b,a];ORDRE.slice(i,j+1).forEach(x=>SEL.add(x))}
@@ -567,10 +568,24 @@ function selectionner(id,e){
   rendre()}
 function enMasse(msg,fn){const ids=[...SEL];const n=ids.length;
   action(msg+' · '+n+' offre'+(n>1?'s':''),()=>ids.forEach(id=>{const o=offre(id);if(o)fn(o)}));SEL.clear();ancre=null;rendre()}
+/* Copie les liens des offres sélectionnées (un par ligne), dans l'ordre affiché */
+async function copierLiens(){
+  const os=ORDRE.filter(id=>SEL.has(id)).concat([...SEL].filter(id=>!ORDRE.includes(id))).map(offre).filter(Boolean);
+  const liens=[...new Set(os.filter(o=>o.u).map(o=>lienOffre(o.u)))],sans=os.filter(o=>!o.u).length;
+  if(!liens.length){info('Aucune des offres sélectionnées n’a de lien');return}
+  const txt=liens.join('\n');let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true}catch(_){
+    const t=document.createElement('textarea');t.value=txt;t.setAttribute('readonly','');t.style.cssText='position:fixed;opacity:0';
+    document.body.appendChild(t);t.select();try{ok=document.execCommand('copy')}catch(__){}t.remove()}
+  const n=liens.length;
+  info(ok?n+' lien'+(n>1?'s':'')+' copié'+(n>1?'s':'')+(sans?' · '+sans+' offre'+(sans>1?'s':'')+' sans lien':''):'Copie impossible sur ce navigateur')}
+function info(msg){annul=null;$('toast-u').hidden=true;$('toast-t').textContent=msg;$('toast').hidden=false;
+  clearTimeout(action.t);action.t=setTimeout(()=>{$('toast').hidden=true},4000)}
 const ajouter=(o,to)=>{ETAT.arr[to+'|'+o.id]=new Date().toISOString()};
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-bulk]');if(!b)return;const k=b.dataset.bulk;
   if(k==='all'){FILTRES.forEach(id=>SEL.add(id));rendre();return}
+  if(k==='liens'){copierLiens();return}
   if(k==='st'){const s=b.dataset.s;enMasse('Statut : '+STATUTS.find(x=>x.id===s).nom,o=>{const c=liste+'|'+o.id;const x=Object.assign({},ETAT.st[c]||{},{s});if(s==='postule'&&!x.dp)x.dp=auj();ETAT.st[c]=x})}
   if(k==='notme')enMasse('Renvoyées dans « À trier »',o=>setMem(o,listesDe(o).filter(l=>l!==liste)));
   if(k==='assign'){const to=b.dataset.to;enMasse('Ajoutées à '+nomListe(to),o=>{setMem(o,[...listesDe(o).filter(l=>l!=='atrier'),to]);ajouter(o,to)})}
@@ -593,7 +608,7 @@ function sauver(){Store.enregistrer(ETAT)}
 function action(msg,fn){
   const avant=JSON.stringify(ETAT);fn();sauver();rendre();
   annul=()=>{ETAT=JSON.parse(avant);sauver();rendre()};
-  $('toast-t').textContent=msg;$('toast').hidden=false;clearTimeout(action.t);action.t=setTimeout(()=>{$('toast').hidden=true;annul=null},6000)}
+  $('toast-u').hidden=false;$('toast-t').textContent=msg;$('toast').hidden=false;clearTimeout(action.t);action.t=setTimeout(()=>{$('toast').hidden=true;annul=null},6000)}
 function offre(id){return D.offres.find(o=>o.id===id)}
 function setMem(o,l){ETAT.mem[o.id]=l.length?l:['atrier']}
 function changerStatut(o,s){
