@@ -33,7 +33,7 @@
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 72px}
-.wrap{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.wrap{max-width:1920px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.15;text-wrap:balance}
 h1{font-size:clamp(24px,3.4vw,32px);font-weight:700}
 a{color:var(--accent)}
@@ -194,6 +194,17 @@ table{border-collapse:collapse;width:100%;font-size:13.5px}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;background:var(--bg);position:sticky;top:0}
 tr:last-child td{border-bottom:0}
+td.t{min-width:220px;max-width:420px}
+td.e{min-width:130px}
+td.v{min-width:100px}
+td.src{min-width:90px;font-size:12.5px}
+@media (min-width:961px) and (max-width:1440px){
+  .main{grid-template-columns:220px minmax(0,1fr)}
+  th,td{padding:8px 6px}
+  th{white-space:normal}
+  td.t{min-width:180px}
+  td.e{min-width:110px}
+}
 td.t a{font-weight:600;color:var(--ink);text-decoration:none}
 td.t a:hover{text-decoration:underline}
 td.nw{white-space:nowrap}
@@ -555,9 +566,9 @@ function ligne(o,x,dejaIci){
   const statut=liste==='atrier'
     ?`<select data-act="assign-sel" data-id="${o.id}" aria-label="Attribuer"><option value="">Pour…</option>${D.listes.map(l=>`<option value="${l.id}">${esc(l.nom)}</option>`).join('')}</select>`
     :`<select data-act="st-sel" data-id="${o.id}" aria-label="Statut">${STATUTS.map(s=>`<option value="${s.id}" ${x.s===s.id?'selected':''}>${esc(s.nom)}</option>`).join('')}</select>${arelancer(x)?' <span class="b b-rel">À relancer</span>':''}`;
-  return `<tr class="${estNouveau(o)?'is-new':''} ${SEL.has(o.id)?'sel':''}" data-row="${o.id}"><td><input type="checkbox" class="pick" data-pick="${o.id}" aria-label="Sélectionner cette offre" ${SEL.has(o.id)?'checked':''}></td><td class="t">${lien}${dejaIci?' <span class="b b-dup">Déjà postulé ici</span>':''}</td><td>${esc(o.e||'—')}</td><td>${esc(o.vg||'—')}</td>
+  return `<tr class="${estNouveau(o)?'is-new':''} ${SEL.has(o.id)?'sel':''}" data-row="${o.id}"><td><input type="checkbox" class="pick" data-pick="${o.id}" aria-label="Sélectionner cette offre" ${SEL.has(o.id)?'checked':''}></td><td class="t">${lien}${dejaIci?' <span class="b b-dup">Déjà postulé ici</span>':''}</td><td class="e">${esc(o.e||'—')}</td><td class="v">${esc(o.vg||'—')}</td>
     <td class="nw">${esc(o.c||'—')}</td><td class="nw num">${o.h?o.h+' h':esc(o.tp?o.tp.replace('Temps ',''):'—')}</td><td class="nw">${sal}</td>
-    <td class="nw">${esc(dateFr(o.pub||o.recu))}</td><td class="nw muted">${esc(o.src.join(' + '))}</td><td class="nw">${statut}</td></tr>`}
+    <td class="nw">${esc(dateFr(o.pub||o.recu))}</td><td class="src muted">${esc(o.src.join(' + '))}</td><td class="nw">${statut}</td></tr>`}
 
 function rendre(){
   rendreOnglets();
