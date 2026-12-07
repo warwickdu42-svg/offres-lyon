@@ -758,12 +758,41 @@ $('tabs').addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');
   voulu=a.getAttribute('href').slice(1);history.replaceState(null,'','#'+voulu);ouvrir()});
 
 
-Store.charger().then(d=>{
-  D=d;vue=PREF.vue||'cards';
-  ETAT=d.etat||{};['st','mem','arr'].forEach(k=>ETAT[k]=ETAT[k]||{});BASE=copie(ETAT);
-  const m=new Date(d.maj);
-  $('maj').textContent=`${d.offres.length.toLocaleString('fr-FR')} offres · mise à jour le ${m.toLocaleDateString('fr-FR')} à ${m.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · prochaines vers 7 h et 18 h`;
-  ouvrir();
-}).catch(()=>{$('out').innerHTML='<div class="empty">Les offres n’ont pas pu être chargées. Recharge la page.</div>';$('maj').textContent='Données indisponibles'});
+/* Copie locale (IndexedDB) : la page s'affiche tout de suite avec les offres du dernier passage,
+   puis se met à jour en arrière-plan avec la version du Google Sheet. */
+const Cache=(()=>{
+  const ouvrirDb=()=>new Promise((ok,ko)=>{const r=indexedDB.open('offres-lyon',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('c');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
+  return{
+    async lire(){try{const db=await ouvrirDb();return await new Promise(ok=>{const q=db.transaction('c').objectStore('c').get('donnees');
+      q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}},
+    async ecrire(d){try{const db=await ouvrirDb();db.transaction('c','readwrite').objectStore('c').put(d,'donnees')}catch(e){}}
+  }})();
+function afficherMaj(d,ancienne){const m=new Date(d.maj);
+  $('maj').textContent=`${d.offres.length.toLocaleString('fr-FR')} offres · mise à jour le ${m.toLocaleDateString('fr-FR')} à ${m.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`+(ancienne?' · actualisation…':' · prochaines vers 7 h et 18 h')}
+function prendreEtat(e){ETAT=e||{};['st','mem','arr'].forEach(k=>ETAT[k]=ETAT[k]||{});BASE=copie(ETAT)}
+let depuisCache=false, modifPendantCache=false;
+const _enregistrer=Store.enregistrer;Store.enregistrer=function(){if(depuisCache)modifPendantCache=true;return _enregistrer.call(this)};
+
+(async()=>{
+  const enCache=await Cache.lire();
+  const frais=Store.charger();
+  if(enCache&&enCache.offres&&!D){
+    D=enCache;vue=PREF.vue||'cards';prendreEtat(enCache.etat);depuisCache=true;afficherMaj(D,true);ouvrir()}
+  let d;
+  try{d=await frais}catch(err){
+    if(D){afficherMaj(D,false);bandeau('Pas de connexion : offres du dernier passage affichées, les changements ne seront peut-être pas enregistrés.')}
+    else{$('out').innerHTML='<div class="empty">Les offres n’ont pas pu être chargées. Recharge la page.</div>';$('maj').textContent='Données indisponibles'}
+    return}
+  Cache.ecrire(d);
+  const premier=!D;
+  D=d;if(premier)vue=PREF.vue||'cards';
+  if(premier){prendreEtat(d.etat);afficherMaj(D,false);ouvrir();return}
+  // Des changements faits pendant l'affichage de la copie : on attend qu'ils soient enregistrés puis on relit l'état
+  if(modifPendantCache){await envoi;try{prendreEtat(JSON.parse(await appel('getEtat')))}catch(e){prendreEtat(d.etat)}}
+  else prendreEtat(d.etat);
+  depuisCache=false;afficherMaj(D,false);
+  if(!D.listes.some(l=>l.id===liste)&&liste!=='atrier')ouvrir();else rendre();
+})();
 </script>
 </body></html>
