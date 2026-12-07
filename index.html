@@ -389,6 +389,7 @@ const auj=()=>new Date().toISOString().slice(0,10);
 const jours=d=>d?Math.floor((Date.now()-new Date(d+'T12:00:00').getTime())/JOUR):null;
 const euro=n=>n.toLocaleString('fr-FR')+' €';
 const dateFr=d=>{if(!d)return '—';const j=jours(d);if(j<=0)return "aujourd'hui";if(j===1)return 'hier';if(j<7)return 'il y a '+j+' j';const [y,m,dd]=d.split('-');return dd+'/'+m+(y!==String(new Date().getFullYear())?'/'+y:'')};
+const datePub=o=>{if(o.pub&&o.pub!==o.recu)return esc(dateFr(o.pub));const r=dateFr(o.recu);return `<span class="muted" title="Date de publication inconnue : date de réception de l’alerte">reçue ${/^\d/.test(r)?'le ':''}${esc(r)}</span>`};
 const nomListe=id=>id==='atrier'?'À trier':(D.listes.find(l=>l.id===id)||{}).nom||id;
 
 /* Appartenance d'une offre aux listes (transferts / partages) et statut par liste */
@@ -554,7 +555,7 @@ function carte(o,x,dejaIci){
       <div><dt>Contrat</dt><dd class="${o.c?'':'na'}">${esc(o.c||'non précisé')}</dd></div>
       <div><dt>Heures</dt>${heuresTxt(o)}</div>
       <div><dt>€ brut / mois</dt>${salaireTxt(o)}</div>
-      <div><dt>Publiée</dt><dd>${esc(dateFr(o.pub||o.recu))}</dd></div>
+      <div><dt>Publiée</dt><dd>${datePub(o)}</dd></div>
     </dl>
     ${o.desc?`<p class="desc">${esc(o.desc)}</p>`:''}
     <div class="badges">${badges(o,x,dejaIci)}</div>
@@ -568,7 +569,7 @@ function ligne(o,x,dejaIci){
     :`<select data-act="st-sel" data-id="${o.id}" aria-label="Statut">${STATUTS.map(s=>`<option value="${s.id}" ${x.s===s.id?'selected':''}>${esc(s.nom)}</option>`).join('')}</select>${arelancer(x)?' <span class="b b-rel">À relancer</span>':''}`;
   return `<tr class="${estNouveau(o)?'is-new':''} ${SEL.has(o.id)?'sel':''}" data-row="${o.id}"><td><input type="checkbox" class="pick" data-pick="${o.id}" aria-label="Sélectionner cette offre" ${SEL.has(o.id)?'checked':''}></td><td class="t">${lien}${dejaIci?' <span class="b b-dup">Déjà postulé ici</span>':''}</td><td class="e">${esc(o.e||'—')}</td><td class="v">${esc(o.vg||'—')}</td>
     <td class="nw">${esc(o.c||'—')}</td><td class="nw num">${o.h?o.h+' h':esc(o.tp?o.tp.replace('Temps ',''):'—')}</td><td class="nw">${sal}</td>
-    <td class="nw">${esc(dateFr(o.pub||o.recu))}</td><td class="src muted">${esc(o.src.join(' + '))}</td><td class="nw">${statut}</td></tr>`}
+    <td class="nw">${datePub(o)}</td><td class="src muted">${esc(o.src.join(' + '))}</td><td class="nw">${statut}</td></tr>`}
 
 function rendre(){
   rendreOnglets();
