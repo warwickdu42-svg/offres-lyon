@@ -220,20 +220,25 @@ tr.sel td{background:var(--accent-soft)}
 .bulk select{padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);font-size:12.5px}
 body.has-bulk{padding-bottom:180px}
 body.has-bulk .toast{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
-/* Téléphone : barre de sélection compacte (2 lignes) ; les actions défilent sur une seule ligne */
+/* Téléphone : barre de sélection en 2 lignes — « Statut ▾ » et « Partager ▾ » ouvrent un menu au-dessus */
+.mb{display:flex;flex-direction:column;gap:6px;width:100%;position:relative}
+.mb-row{display:flex;gap:8px}
+.mb-row>button{flex:1;padding:9px 10px;font-size:14px;font-weight:600;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);cursor:pointer}
+.mb-row>button[aria-expanded="true"]{background:var(--accent);color:var(--on-accent)}
+.mb-sub{display:flex;align-items:center;gap:8px;font-size:12.5px;white-space:nowrap}
+.mb-sub b{font-weight:600}
+.mb-sub .linkbtn{font-size:12.5px}
+.mb-sub .linkbtn:last-child{margin-left:auto}
+.mb .pop{left:0;right:0;width:auto;max-height:min(75vh,600px);overflow-y:auto}
+.mb .pop button{font-size:15px;padding:8px 10px}
 @media (max-width:760px){
-  .bulk{bottom:calc(8px + env(safe-area-inset-bottom,0px));width:calc(100vw - 16px);padding:8px 10px;gap:6px 10px;border-radius:12px}
-  .bulk #bulk-n{order:1;font-size:13.5px}
-  .bulk #bulk-x{order:2;margin-left:auto;font-size:12.5px}
-  .bulk #bulk-act{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:0 28px 2px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch;
-    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
-  .bulk #bulk-act::-webkit-scrollbar{display:none}
-  .bulk #bulk-act>*{flex-shrink:0;white-space:nowrap}
-  .bulk #bulk-act .lbl{display:none}
-  .bulk .st,.bulk select{padding:7px 10px;font-size:13px}
-  body.has-bulk{padding-bottom:110px}
-  body.has-bulk .toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  .bulk{bottom:calc(8px + env(safe-area-inset-bottom,0px));width:calc(100vw - 16px);padding:8px 10px;border-radius:12px}
+  .bulk #bulk-n,.bulk #bulk-x{display:none}
+  .bulk #bulk-act{width:100%}
+  body.has-bulk{padding-bottom:100px}
+  body.has-bulk .toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 }
+
 footer{font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:4px}
 @media (prefers-reduced-motion:no-preference){.chip,.st,.tile{transition:background .12s,border-color .12s}}
 [hidden]{display:none!important}
@@ -582,11 +587,36 @@ function rendreSelection(){
   const plus=k<FILTRES.length?`<button type="button" class="linkbtn" data-bulk="all">Tout sélectionner (${FILTRES.length})</button>`:'';
   const autres=D.listes.filter(l=>l.id!==liste);
   const copier=`<button type="button" class="st" data-bulk="liens" title="Copier les liens de toutes les offres sélectionnées, un par ligne">Copier les liens</button>`;
+  if(petitEcran())return rendreSelectionMobile(k,autres);
   if(liste==='atrier'){$('bulk-act').innerHTML=`<span class="lbl">Pour</span>${D.listes.map(l=>`<button type="button" class="st" data-bulk="assign" data-to="${l.id}">${esc(l.nom)}</button>`).join('')}${copier}${plus}`;return}
   $('bulk-act').innerHTML=`<span class="lbl">Statut</span>${STATUTS.map(s=>`<button type="button" class="st" data-bulk="st" data-s="${s.id}">${esc(s.nom)}</button>`).join('')}
     <select id="bulk-tr" aria-label="Transférer la sélection"><option value="">Transférer à…</option>${autres.map(l=>`<option value="${l.id}">${esc(l.nom)}</option>`).join('')}</select>
     <select id="bulk-sh" aria-label="Partager la sélection"><option value="">Partager avec…</option>${autres.map(l=>`<option value="${l.id}">${esc(l.nom)}</option>`).join('')}</select>
     <button type="button" class="st" data-bulk="notme">Pas pour moi</button>${copier}${plus}`}
+const petitEcran=()=>matchMedia('(max-width:760px)').matches;
+let menuMobile='';
+function rendreSelectionMobile(k,autres){
+  const btn=(id,nom)=>`<button type="button" data-bulk="mmenu" data-m="${id}" aria-haspopup="true" aria-expanded="${menuMobile===id}">${nom} ▾</button>`;
+  const item=(attrs,txt)=>`<button type="button" ${attrs}>${esc(txt)}</button>`;
+  let pop='';
+  if(menuMobile==='st')pop=liste==='atrier'
+    ?`<span class="lbl">Pour</span>${D.listes.map(l=>item(`data-bulk="assign" data-to="${l.id}"`,l.nom)).join('')}`
+    :`<span class="lbl">Classer en</span>${STATUTS.map(x=>item(`data-bulk="st" data-s="${x.id}"`,x.nom)).join('')}<hr>${item('data-bulk="notme"','Pas pour moi → À trier')}`;
+  if(menuMobile==='sh')pop=(liste==='atrier'?'':`<span class="lbl">Partager avec (garder aussi)</span>${autres.map(l=>item(`data-bulk="msh" data-to="${l.id}"`,l.nom)).join('')}
+    <hr><span class="lbl">Transférer à</span>${autres.map(l=>item(`data-bulk="mtr" data-to="${l.id}"`,l.nom)).join('')}<hr>`)
+    +item('data-bulk="msg"','Envoyer par messagerie…')+item('data-bulk="liens"','Copier les liens');
+  $('bulk-act').innerHTML=`<div class="mb">${pop?`<div class="pop" role="menu">${pop}</div>`:''}
+    <div class="mb-row">${btn('st',liste==='atrier'?'Pour':'Statut')}${btn('sh','Partager')}</div>
+    <div class="mb-sub"><b>${k} sél.</b>${k<FILTRES.length?`<button type="button" class="linkbtn" data-bulk="all">Tout sélectionner (${FILTRES.length})</button>`:''}<button type="button" class="linkbtn" data-bulk="none">Tout désélectionner</button></div></div>`}
+/* Envoie les liens sélectionnés par le partage du téléphone (SMS, WhatsApp, e-mail…) */
+async function partagerLiens(){
+  const liens=liensSelection();if(!liens.length){info('Aucune des offres sélectionnées n’a de lien');return}
+  const txt=liens.join('\n');
+  if(navigator.share){try{await navigator.share({text:txt})}catch(e){if(e.name!=='AbortError')copierLiens()}}
+  else location.href='sms:?&body='+encodeURIComponent(txt)}
+function liensSelection(){
+  const os=ORDRE.filter(id=>SEL.has(id)).concat([...SEL].filter(id=>!ORDRE.includes(id))).map(offre).filter(Boolean);
+  return [...new Set(os.filter(o=>o.u).map(o=>lienOffre(o.u)))]}
 function selectionner(id,e){
   if(e.shiftKey&&ancre&&ORDRE.includes(ancre)&&ORDRE.includes(id)){
     const a=ORDRE.indexOf(ancre),b=ORDRE.indexOf(id),[i,j]=a<b?[a,b]:[b,a];ORDRE.slice(i,j+1).forEach(x=>SEL.add(x))}
@@ -610,8 +640,14 @@ function info(msg){annul=null;$('toast-u').hidden=true;$('toast-t').textContent=
 const ajouter=(o,to)=>{ETAT.arr[to+'|'+o.id]=new Date().toISOString()};
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-bulk]');if(!b)return;const k=b.dataset.bulk;
+  if(k!=='mmenu')menuMobile='';
+  if(k==='mmenu'){menuMobile=menuMobile===b.dataset.m?'':b.dataset.m;rendreSelection();return}
+  if(k==='none'){SEL.clear();ancre=null;rendre();return}
+  if(k==='msg'){rendreSelection();partagerLiens();return}
+  if(k==='mtr'){const to=b.dataset.to;enMasse('Transférées à '+nomListe(to),o=>{setMem(o,[...listesDe(o).filter(l=>l!==liste),to]);ajouter(o,to)});return}
+  if(k==='msh'){const to=b.dataset.to;enMasse('Partagées avec '+nomListe(to),o=>{setMem(o,[...new Set([...listesDe(o),to])]);ajouter(o,to)});return}
   if(k==='all'){FILTRES.forEach(id=>SEL.add(id));rendre();return}
-  if(k==='liens'){copierLiens();return}
+  if(k==='liens'){if(menuMobile==='')rendreSelection();copierLiens();return}
   if(k==='st'){const s=b.dataset.s;enMasse('Statut : '+STATUTS.find(x=>x.id===s).nom,o=>{const c=liste+'|'+o.id;const x=Object.assign({},ETAT.st[c]||{},{s});if(s==='postule'&&!x.dp)x.dp=auj();ETAT.st[c]=x})}
   if(k==='notme')enMasse('Renvoyées dans « À trier »',o=>setMem(o,listesDe(o).filter(l=>l!==liste)));
   if(k==='assign'){const to=b.dataset.to;enMasse('Ajoutées à '+nomListe(to),o=>{setMem(o,[...listesDe(o).filter(l=>l!=='atrier'),to]);ajouter(o,to)})}
@@ -663,7 +699,8 @@ document.addEventListener('change',e=>{
   if(s.dataset.act==='st-sel')action('Statut : '+STATUTS.find(x=>x.id===s.value).nom,()=>{const k=liste+'|'+o.id;const x=Object.assign({},ETAT.st[k]||{},{s:s.value});if(s.value==='postule'&&!x.dp)x.dp=auj();ETAT.st[k]=x});
   if(s.dataset.act==='assign-sel'){const to=s.value;action('Ajoutée à la liste '+nomListe(to),()=>{setMem(o,[to]);ETAT.arr[to+'|'+o.id]=new Date().toISOString()})}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('pop'))fermerPop();else if(SEL.size){SEL.clear();ancre=null;rendre()}}});
+document.addEventListener('click',e=>{if(menuMobile&&e.target.isConnected&&!e.target.closest('#bulk')){menuMobile='';rendreSelection()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuMobile){menuMobile='';rendreSelection();return}if(e.key==='Escape'){if($('pop'))fermerPop();else if(SEL.size){SEL.clear();ancre=null;rendre()}}});
 $('toast-u').onclick=()=>{if(annul){annul();annul=null}$('toast').hidden=true};
 
 /* Filtres */
