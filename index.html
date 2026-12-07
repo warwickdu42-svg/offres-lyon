@@ -220,6 +220,20 @@ tr.sel td{background:var(--accent-soft)}
 .bulk select{padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);font-size:12.5px}
 body.has-bulk{padding-bottom:180px}
 body.has-bulk .toast{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+/* Téléphone : barre de sélection compacte (2 lignes) ; les actions défilent sur une seule ligne */
+@media (max-width:760px){
+  .bulk{bottom:calc(8px + env(safe-area-inset-bottom,0px));width:calc(100vw - 16px);padding:8px 10px;gap:6px 10px;border-radius:12px}
+  .bulk #bulk-n{order:1;font-size:13.5px}
+  .bulk #bulk-x{order:2;margin-left:auto;font-size:12.5px}
+  .bulk #bulk-act{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:0 28px 2px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+  .bulk #bulk-act::-webkit-scrollbar{display:none}
+  .bulk #bulk-act>*{flex-shrink:0;white-space:nowrap}
+  .bulk #bulk-act .lbl{display:none}
+  .bulk .st,.bulk select{padding:7px 10px;font-size:13px}
+  body.has-bulk{padding-bottom:110px}
+  body.has-bulk .toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+}
 footer{font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:4px}
 @media (prefers-reduced-motion:no-preference){.chip,.st,.tile{transition:background .12s,border-color .12s}}
 [hidden]{display:none!important}
