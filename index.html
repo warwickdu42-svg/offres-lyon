@@ -370,8 +370,8 @@ const pourJulien=t=>{const s=(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toL
 /* Yasmine (psychologue) : les alertes qui cherchent dans tout le texte (APEC…) remontent des postes de médecin, infirmier, etc.
    Ces titres sont écartés de sa liste ; une offre transférée ou partagée à la main reste visible. */
 const YASMINE_NON=/medecin|infirmi|aide.soignant|sage.femme|kinesi|ergotherap|orthophon|psychomotric|pharmac|dentist|radiolog|manipulat|chef de secteur|commercial|vente/;
-// Jamais pour elle : neuropsychologue, psychologue du travail
-const YASMINE_JAMAIS=/neuro|psycholog\w* (du|en|de la) (travail|sante au travail)|psychologie du travail/;
+// Jamais pour elle : neuropsychologue, psychologue du travail (pas les autres postes « neuro »)
+const YASMINE_JAMAIS=/neuropsycholog|psycholog\w* (du|en|de la) (travail|sante au travail)|psychologie du travail/;
 const pourYasmine=t=>{const s=(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();if(YASMINE_JAMAIS.test(s))return false;return /psycholog/.test(s)||!YASMINE_NON.test(s)};
 const listesDe=o=>ETAT.mem[o.id]||((o.l==='julien'&&!pourJulien(o.t))||(o.l==='yasmine'&&!pourYasmine(o.t))?[]:[o.l]);
 const statutDe=(o,l)=>ETAT.st[l+'|'+o.id]||{s:'nouveau'};
