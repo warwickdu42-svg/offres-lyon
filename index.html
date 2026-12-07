@@ -174,6 +174,7 @@ details.more .fgroup+.fgroup{margin-top:14px}
 .st.s-entretien[aria-pressed="true"]{background:var(--good-soft);color:var(--good)}
 .st.s-refuse[aria-pressed="true"]{background:var(--bad-soft);color:var(--bad)}
 .st.s-pasinteresse[aria-pressed="true"]{background:var(--bg);color:var(--muted)}
+.st.s-pasadapte[aria-pressed="true"]{background:var(--bg);color:var(--muted);text-decoration:line-through}
 .stmeta{font-size:12px;color:var(--muted);width:100%}
 .relbtn{font-size:12.5px;padding:5px 10px;border-radius:7px;border:1px solid var(--warn);background:var(--warn-soft);color:var(--warn);cursor:pointer;font-weight:600}
 .assign{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
@@ -338,7 +339,7 @@ setInterval(synchroniser,120000);document.addEventListener('visibilitychange',sy
 
 const STATUTS=[
   {id:'nouveau',nom:'Nouveau'},{id:'interesse',nom:'Intéressé ⭐'},{id:'postule',nom:'Postulé'},
-  {id:'entretien',nom:'Entretien'},{id:'refuse',nom:'Refusé'},{id:'pasinteresse',nom:'Pas intéressé'}];
+  {id:'entretien',nom:'Entretien'},{id:'refuse',nom:'Refusé'},{id:'pasinteresse',nom:'Pas intéressé'},{id:'pasadapte',nom:'Pas adapté'}];
 const VISIBLES=['nouveau','interesse','entretien'];
 const CONTRATS=['CDI','CDD','Intérim','Alternance','Extra','Indépendant','Fonction publique','Stage','Non précisé'];
 const AGES=[['1','24 h',1],['7','7 jours',7],['30','30 jours',30]];
@@ -366,7 +367,13 @@ const nomListe=id=>id==='atrier'?'À trier':(D.listes.find(l=>l.id===id)||{}).no
 const JULIEN_OUI=/support|helpdesk|help desk|hotline|hotliner|service desk|\bdesk\b|de proximite|technicien(ne)?\W{0,4}(informatique|it\b|systemes?|reseaux?|infra|exploitation informatique)|technicien.{0,40}(systemes? (et|&) reseaux?|reseaux? (et|&) systemes?|informatique|infrastructure)|technician|informaticien|assistant informatique|traitement de l.information|referent technique reseaux|technicien.{0,15}\breseaux?\b.{0,5}(\(|n[123]|informatique|$)/;
 const JULIEN_NON=/(?<!poste d')administrat|ingeni|telecom|toip|telephonie|responsable|chef |architecte|expert|lead|manager|directeur|superviseur|coordinateur|developp|consultant|analyste|alternan|stage|apprenti|chauffag|chaleur|\beau\b|assainissement|poids lourds|mecanicien|electri|electron|cvc|incendie|fibre|vente|commercial|informatique industrielle|automat|scada|statisti|rockwell|colonnes|genie civil|vrd|maintenance (?!informatique)|infirmier|logisticien/;
 const pourJulien=t=>{const s=(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();return JULIEN_OUI.test(s)&&!JULIEN_NON.test(s)};
-const listesDe=o=>ETAT.mem[o.id]||(o.l==='julien'&&!pourJulien(o.t)?[]:[o.l]);
+/* Yasmine (psychologue) : les alertes qui cherchent dans tout le texte (APEC…) remontent des postes de médecin, infirmier, etc.
+   Ces titres sont écartés de sa liste ; une offre transférée ou partagée à la main reste visible. */
+const YASMINE_NON=/medecin|infirmi|aide.soignant|sage.femme|kinesi|ergotherap|orthophon|psychomotric|pharmac|dentist|radiolog|manipulat|chef de secteur|commercial|vente/;
+// Jamais pour elle : neuropsychologue, psychologue du travail
+const YASMINE_JAMAIS=/neuro|psycholog\w* (du|en|de la) (travail|sante au travail)|psychologie du travail/;
+const pourYasmine=t=>{const s=(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();if(YASMINE_JAMAIS.test(s))return false;return /psycholog/.test(s)||!YASMINE_NON.test(s)};
+const listesDe=o=>ETAT.mem[o.id]||((o.l==='julien'&&!pourJulien(o.t))||(o.l==='yasmine'&&!pourYasmine(o.t))?[]:[o.l]);
 const statutDe=(o,l)=>ETAT.st[l+'|'+o.id]||{s:'nouveau'};
 function arelancer(x){if(x.s!=='postule'||!x.dp)return false;const n=x.n||0;
   if(n===0)return jours(x.dp)>=7; if(n===1)return jours(x.dr)>=7; return false}
@@ -630,7 +637,7 @@ document.addEventListener('click',e=>{
   if(act==='menu'){$('pop')&&$('pop').dataset.id===id?fermerPop():popMenu(b,o);return}
   if(!o)return;
   if(act==='st'){const s=b.dataset.s;let nv;action('',()=>{nv=changerStatut(o,s)});
-    $('toast-t').textContent=nv==='nouveau'?'Statut retiré':nv==='pasinteresse'?'Offre masquée (Pas intéressé)':'Statut : '+STATUTS.find(x=>x.id===nv).nom+(VISIBLES.includes(nv)?'':' · offre masquée')}
+    $('toast-t').textContent=nv==='nouveau'?'Statut retiré':nv==='pasinteresse'?'Offre masquée (Pas intéressé)':nv==='pasadapte'?'Offre masquée (Pas adapté)':'Statut : '+STATUTS.find(x=>x.id===nv).nom+(VISIBLES.includes(nv)?'':' · offre masquée')}
   else if(act==='rel'){action('Relance notée',()=>{const k=liste+'|'+o.id,x=ETAT.st[k];x.n=(x.n||0)+1;x.dr=auj()})}
   else if(act==='transfer'){const to=b.dataset.to;fermerPop();action('Transférée à '+nomListe(to),()=>{setMem(o,[...listesDe(o).filter(l=>l!==liste),to]);ETAT.arr[to+'|'+o.id]=new Date().toISOString()})}
   else if(act==='share'){const to=b.dataset.to;fermerPop();action('Partagée avec '+nomListe(to),()=>{setMem(o,[...listesDe(o),to]);ETAT.arr[to+'|'+o.id]=new Date().toISOString()})}
