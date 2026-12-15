@@ -404,7 +404,15 @@ const YASMINE_NON=/medecin|infirmi|aide.soignant|sage.femme|kinesi|ergotherap|or
 // Jamais pour elle : neuropsychologue, psychologue du travail (pas les autres postes « neuro »)
 const YASMINE_JAMAIS=/neuropsycholog|psycholog\w* (du|en|de la) (travail|sante au travail)|psychologie du travail/;
 const pourYasmine=t=>{const s=(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();if(YASMINE_JAMAIS.test(s))return false;return /psycholog/.test(s)||!YASMINE_NON.test(s)};
-const listesDe=o=>ETAT.mem[o.id]||((o.l==='julien'&&!pourJulien(o.t))||(o.l==='yasmine'&&!pourYasmine(o.t))?[]:[o.l]);
+/* Véro (Saint-Étienne) : restauration et entretien en milieu scolaire, petite enfance (CAP), vente de jouets et de puériculture.
+   Écartés : postes d'encadrement, diplômes d'État (EJE, auxiliaire de puériculture), cuisinier. Un poste de vente ou de caisse
+   n'est gardé que si le titre ou l'entreprise parle de jouets, de bébé ou de puériculture. */
+const VERO_NON=/stage|stagiaire|alternan|apprenti|directeur|directrice|responsable|manager|gerant|adjoint|chef |cheffe|coordinat|educat\w* (de )?jeunes enfants|\beje\b|auxiliaire de puericulture|infirmi|cuisinier|commercial|technico|ingenieur|comptable|chauffeur|livreur/;
+const VERO_VENTE=/vend|caiss|conseill|employe.{0,15}(rayon|libre|commerce)|equipier|libre.service/;
+const VERO_ENFANT=/jouet|puericult|bebe|naissance|king jouet|joueclub|joue club|grande recre|picwic|maxi.?toys|toys|smyths|aubert|orchestra|natalys|vertbaudet/;
+const pourVero=(t,e)=>{const s=norm(t);if(VERO_NON.test(s))return false;
+  if(VERO_VENTE.test(s)&&!/restauration|entretien|creche|petite enfance|scolaire/.test(s))return VERO_ENFANT.test(s+' '+norm(e));return true};
+const listesDe=o=>ETAT.mem[o.id]||((o.l==='julien'&&!pourJulien(o.t))||(o.l==='yasmine'&&!pourYasmine(o.t))||(o.l==='vero'&&!pourVero(o.t,o.e))?[]:[o.l]);
 const statutDe=(o,l)=>ETAT.st[l+'|'+o.id]||{s:'nouveau'};
 function arelancer(x){if(x.s!=='postule'||!x.dp)return false;const n=x.n||0;
   if(n===0)return jours(x.dp)>=7; if(n===1)return jours(x.dr)>=7; return false}
