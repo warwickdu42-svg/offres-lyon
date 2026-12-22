@@ -544,6 +544,21 @@ body.has-bulk .card,body.has-bulk tr{scroll-margin-bottom:calc(var(--bulk-h,160p
   .ftoggle{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
 }
 @media(min-width:1150px){body.has-bulk .bulk{left:calc(50% + var(--rail-width)/2);width:min(1120px,calc(100vw - var(--rail-width) - 48px))}}
+/* Descriptif complet (EURES) */
+.plus{align-self:flex-start;background:none;border:0;padding:4px 0;color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+td.t .plus{display:block;text-align:left;font-size:12.5px;padding:2px 0}
+#fiche{width:min(720px,calc(100vw - 24px));max-height:min(86dvh,900px);padding:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);overflow:hidden}
+#fiche[open]{display:flex;flex-direction:column}
+#fiche::backdrop{background:rgba(10,16,22,.5)}
+#fiche header{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+#fiche h2{font-size:19px;overflow-wrap:anywhere}
+#fiche .who{font-size:13.5px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+#fiche-x{flex:none;width:40px;height:40px;border-radius:9px;border:1px solid var(--control);background:var(--surface);cursor:pointer}
+#fiche-t{padding:16px 18px;overflow:auto;white-space:pre-line;overflow-wrap:anywhere;line-height:1.6;flex:1 1 auto;min-height:120px}
+#fiche footer{display:flex;flex-flow:row wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted);margin:0;text-align:left}
+#fiche-s{flex:1 1 240px}
+#fiche footer a.voir{background:var(--accent);color:var(--on-accent);padding:9px 14px;border-radius:9px;text-decoration:none;font-weight:600}
+@media(pointer:coarse){.plus,td.t .plus{padding:10px 0}#fiche-x{width:44px;height:44px}}
 /* Menus individuels et classement par personne */
 .phone-name{display:none}
 #reason-dialog{width:min(450px,calc(100% - 24px));max-height:90dvh;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);padding:22px}
@@ -815,6 +830,7 @@ SOFTWARE.
     <div><button type="button" id="reason-cancel">Annuler</button><button type="submit">Confirmer</button></div>
   </form>
 </dialog>
+<dialog id="fiche" aria-labelledby="fiche-h"><header><div><h2 id="fiche-h"></h2><div class="who" id="fiche-w"></div></div><button type="button" id="fiche-x" aria-label="Fermer">✕</button></header><div id="fiche-t" tabindex="0"></div><footer><span id="fiche-s"></span><a class="voir" id="fiche-l" target="_blank" rel="noopener">Voir l’annonce</a></footer></dialog>
 <div id="toast" class="toast" hidden role="status"><span id="toast-t"></span><button type="button" id="toast-u">Annuler</button></div>
 
 <script>
@@ -832,6 +848,12 @@ const appel=async(fn,...args)=>{
     ?await fetch(API,{method:'POST',body:args[0],headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit',redirect:'follow'})
     :await fetch(API+'?api='+(fn==='getDonnees'?'donnees':'etat')+'&t='+Date.now(),{credentials:'omit',redirect:'follow'});
   if(!r.ok)throw new Error('HTTP '+r.status);return r.text()};
+// Descriptif complet d'une offre (EURES), gardé en mémoire pendant la visite
+const TEXTES=new Map();
+async function lireDescriptif(id){
+  if(!TEXTES.has(id)){const r=await fetch(API+'?api=descriptif&id='+encodeURIComponent(id),{credentials:'omit',redirect:'follow'});
+    if(!r.ok)throw new Error('HTTP '+r.status);TEXTES.set(id,JSON.parse(await r.text()))}
+  return TEXTES.get(id)}
 let BASE=null, envoi=Promise.resolve();
 const copie=x=>JSON.parse(JSON.stringify(x));
 function differences(){const ops=[];for(const t of ['st','mem','arr']){const a=BASE[t]||{},b=ETAT[t]||{};
@@ -1064,6 +1086,26 @@ function badges(o,x,dejaIci){const b=[];
   b.push('<span class="b b-src">'+esc(o.src.join(' + '))+'</span>');
   return b.join('')}
 
+/* Descriptif complet : bouton seulement si le Google Sheet en a un pour cette offre */
+let AVEC=new Set(), AVECDE=null, ficheId='';
+const aDescriptif=o=>{if(AVECDE!==D){AVECDE=D;AVEC=new Set(D.descriptifs||[])}return AVEC.has(o.id)};
+const boutonFiche=o=>aDescriptif(o)?`<button type="button" class="plus" data-fiche="${esc(o.id)}">Lire le descriptif complet</button>`:'';
+async function ouvrirFiche(id){
+  const o=offre(id);if(!o)return;ficheId=id;
+  $('fiche-h').textContent=o.t;$('fiche-w').textContent=(o.e||'Entreprise non précisée')+' · '+(o.v||o.vg);
+  $('fiche-l').hidden=!o.u;if(o.u)$('fiche-l').href=lienOffre(o.u);
+  $('fiche-s').textContent='';$('fiche-t').textContent='Chargement du descriptif…';$('fiche-t').scrollTop=0;
+  if(!$('fiche').open)$('fiche').showModal();
+  let d=null,rate=false;try{d=await lireDescriptif(id)}catch(e){rate=true}
+  if(ficheId!==id)return;
+  if(!d||!d.texte){$('fiche-t').textContent=rate?'Le descriptif n’a pas pu être chargé. Vérifie ta connexion, puis rouvre-le.':'Ce descriptif n’est plus disponible. Ouvre l’annonce pour le lire.';return}
+  $('fiche-t').textContent=d.texte;
+  $('fiche-s').textContent='Source : EURES, Autorité européenne du travail (offre France Travail n° '+d.num+')'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fiche]');if(b)ouvrirFiche(b.dataset.fiche)});
+$('fiche-x').onclick=()=>$('fiche').close();
+$('fiche').addEventListener('click',e=>{if(e.target===$('fiche'))$('fiche').close()});
+$('fiche').addEventListener('close',()=>{ficheId=''});
+
 function menuActions(o){
   const autres=[...D.listes.map(l=>l.id)].filter(id=>id!==liste);
   return `<div class="menu"><button type="button" data-act="menu" data-id="${o.id}" aria-haspopup="true" aria-expanded="false"><span class="desktop-name">Déplacer ▾</span><span class="phone-name">Partager ▾</span></button></div>`}
@@ -1108,6 +1150,7 @@ function carte(o,x,dejaIci){
       <div><dt>Publiée</dt><dd>${datePub(o)}</dd></div>
     </dl>
     ${o.desc?`<p class="desc">${esc(o.desc)}</p>`:''}
+    ${boutonFiche(o)}
     <div class="badges">${badges(o,x,dejaIci)}</div>
     <div class="sline">${bas}</div></article>`}
 
@@ -1117,7 +1160,7 @@ function ligne(o,x,dejaIci){
   const statut=liste==='atrier'
     ?`<select data-act="assign-sel" data-id="${o.id}" aria-label="Attribuer"><option value="">Pour…</option>${D.listes.map(l=>`<option value="${l.id}">${esc(l.nom)}</option>`).join('')}</select>`
     :`<select data-act="st-sel" data-id="${o.id}" aria-label="Statut">${STATUTS.map(s=>`<option value="${s.id}" ${x.s===s.id?'selected':''}>${esc(s.nom)}</option>`).join('')}</select>${arelancer(x)?' <span class="b b-rel">À relancer</span>':''}`;
-  return `<tr class="${estNouveau(o)?'is-new':''} ${SEL.has(o.id)?'sel':''}" data-row="${o.id}"><td><input type="checkbox" class="pick" data-pick="${o.id}" aria-label="Sélectionner cette offre" ${SEL.has(o.id)?'checked':''}></td><td class="t">${lien}${dejaIci?' <span class="b b-dup">Déjà postulé ici</span>':''}</td><td class="e">${esc(o.e||'—')}</td><td class="v">${esc(o.vg||'—')}</td>
+  return `<tr class="${estNouveau(o)?'is-new':''} ${SEL.has(o.id)?'sel':''}" data-row="${o.id}"><td><input type="checkbox" class="pick" data-pick="${o.id}" aria-label="Sélectionner cette offre" ${SEL.has(o.id)?'checked':''}></td><td class="t">${lien}${dejaIci?' <span class="b b-dup">Déjà postulé ici</span>':''}${boutonFiche(o)}</td><td class="e">${esc(o.e||'—')}</td><td class="v">${esc(o.vg||'—')}</td>
     <td class="nw">${esc(o.c||'—')}</td><td class="nw num">${o.h?o.h+' h':esc(o.tp?o.tp.replace('Temps ',''):'—')}</td><td class="nw">${sal}</td>
     <td class="nw">${datePub(o)}</td><td class="src muted">${esc(o.src.join(' + '))}</td><td class="nw">${statut}</td></tr>`}
 
@@ -1125,7 +1168,7 @@ function rendre(){
   // Le rendu remplace les contrôles. Retrouver la commande au clavier par ses attributs.
   const avant=document.activeElement;
   const cle=avant.id==='pickall'?'#pickall':avant.closest('#tabs a')?'#tabs a[aria-current]':
-    ['t','g','v','k','pick','act','id','s','view','bulk','m','to'].filter(k=>avant.dataset[k]!=null)
+    ['t','g','v','k','pick','fiche','act','id','s','view','bulk','m','to'].filter(k=>avant.dataset[k]!=null)
       .map(k=>'[data-'+k+'="'+CSS.escape(avant.dataset[k])+'"]').join('');
   const groupes=refusParPersonne(),rejets=liste==='pasadapte';
   rendreOnglets(groupes);
@@ -1386,7 +1429,7 @@ document.addEventListener('change',e=>{
   if(s.dataset.act==='assign-sel'){const to=s.value;action('Ajoutée à la liste '+nomListe(to),()=>{setMem(o,[to]);ETAT.arr[to+'|'+o.id]=new Date().toISOString()})}
 });
 document.addEventListener('click',e=>{if(menuMobile&&e.target.isConnected&&!e.target.closest('#bulk')){menuMobile='';rendreSelection()}});
-document.addEventListener('keydown',e=>{if(refusDialog.open)return;if(e.key==='Escape'&&document.body.classList.contains('fopen')){panneau(false);return}if(e.key==='Escape'&&menuMobile){const ancien=menuMobile;menuMobile='';rendreSelection();document.querySelector('#bulk [data-m="'+ancien+'"]')?.focus();return}if(e.key==='Escape'){if($('pop'))fermerPop();else if(SEL.size){SEL.clear();ancre=null;rendre()}}});
+document.addEventListener('keydown',e=>{if(refusDialog.open||$('fiche').open)return;if(e.key==='Escape'&&document.body.classList.contains('fopen')){panneau(false);return}if(e.key==='Escape'&&menuMobile){const ancien=menuMobile;menuMobile='';rendreSelection();document.querySelector('#bulk [data-m="'+ancien+'"]')?.focus();return}if(e.key==='Escape'){if($('pop'))fermerPop();else if(SEL.size){SEL.clear();ancre=null;rendre()}}});
 $('toast-u').onclick=()=>{if(annul){annul();annul=null}$('toast').hidden=true};
 
 /* Filtres */
@@ -1427,6 +1470,7 @@ $('more').onclick=()=>{limite+=PAGE;rendre()};
 let voulu='';
 function ouvrir(){
   if(refusDialog.open)refusDialog.close();
+  if($('fiche').open)$('fiche').close();
   fermerPop();clearTimeout(majF.t);
   const ids=[...D.listes.map(l=>l.id),'atrier','pasadapte'];
   const h=voulu||location.hash.slice(1);liste=ids.includes(h)?h:(ids.includes(PREF.liste)?PREF.liste:'julien');
